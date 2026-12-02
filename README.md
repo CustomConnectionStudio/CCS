@@ -5,8 +5,8 @@ Guides every steel-detailing project phase through **Intake → Estimating → P
 | Part | What | Deploy |
 |---|---|---|
 | **Engine** (`engine/`) | Rust: workflow rules, storage on the share, diagrams | inside the two apps |
-| **Web app** | `ccs-server.exe`, a single file with the UI embedded | unzip `CCS-Web.zip`, set the share in `ccs-server.json`, double-click |
-| **Desktop app** | WPF `CCS.exe` + `ccs_engine.dll` | unzip `CCS-Desktop.zip`, run `CCS.exe`, pick the share |
+| **CCS Web** | Project management, AI copilot (GitHub Copilot), PDF review & markup. `ccs-server.exe` with the UI embedded | unzip `CCS-Web.zip`, set the share in `ccs-server.json`, double-click |
+| **CCS Model** (desktop) | 3D model work (STEP via SolidCraft). WPF + `ccs_engine.dll` | unzip `CCS-Desktop.zip`, run `CCS.Model.exe`, pick the share |
 
 | **3D model** (`third_party/solidcraft`) | [SolidCraft](https://github.com/tangency-labs/solidcraft): reads/writes STEP | submodule, used through `ccs-model` (planned) |
 | **PDF review** (`third_party/pdfcraft`) | [PdfCraft](https://github.com/storytold/pdfcraft): annotations, markup, compare | submodule, used through `ccs-pdf` (planned) |
@@ -17,7 +17,7 @@ No Docker, Node, database or .NET install is needed. Clone with `--recurse-submo
 - Each phase is a folder: `<share>/<PRJ-#>/<ES-#>/`. Creating a phase creates the standard sub-folders (`process/folder_layout.json`).
 - Phase state is `<phase>/_ccs/lifecycle.json`. Released assembly/part IDs are in `<project>/_ccs/id-registry.json`.
 - The flow, the step forms and the folder tree are JSON in `process/`. Change them without touching code.
-- Web and desktop call the same engine methods, so they always behave the same.
+- Web and desktop are **two linked apps with different jobs**, not two copies of one app. They share the engine and the phase data. *Open model in CCS Model* (web) and *Open in web* (desktop) jump to the same phase.
 
 ## Run the web app
 ```text

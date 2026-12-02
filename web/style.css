@@ -57,3 +57,5 @@ code { background: #eceff1; padding: 0 .3rem; border-radius: 4px; font-size: .85
 code.copy { cursor: copy; }
 .evidence { padding: .2rem .4rem; border-radius: 4px; background: #fff8e1; margin: .3rem 0; }
 .evidence.ok { background: #e8f5e9; }
+a.button { display: inline-block; padding: .15rem .6rem; border: 1px solid var(--accent); border-radius: 6px; color: var(--accent); text-decoration: none; font-size: .85rem; }
+a.button:hover { background: #e3f2fd; }

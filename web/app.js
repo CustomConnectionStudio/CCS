@@ -29,7 +29,7 @@ const PHASE = { p1: '1. Intake', p2: '2. Estimating', p3: '3. Production', p4: '
 const root = document.getElementById('app');
 let config = null;
 let process = null;
-let view = { name: 'list' };
+let view = viewFromHash();
 let message = null;
 let user = localStorage.getItem('ccs.user') ?? '';
 
@@ -40,11 +40,26 @@ let generation = 0;
 class Stale extends Error {}
 const live = (gen) => { if (gen !== generation) throw new Stale(); };
 
+// Deep links: #/run/<id> opens a phase (used by CCS Model "Open in web"), #/process, #/registry.
+function viewFromHash() {
+  const m = location.hash.match(/^#\/(run)\/([\w-]+)$|^#\/(process|registry)$/);
+  if (m?.[1]) return { name: 'run', id: m[2] };
+  if (m?.[3]) return { name: m[3] };
+  return { name: 'list' };
+}
+const hashOf = (v) => (v.name === 'run' ? `#/run/${v.id}` : v.name === 'list' ? '#/' : `#/${v.name}`);
+
 async function go(next) {
   view = next;
   message = null;
+  if (location.hash !== hashOf(next)) history.pushState(null, '', hashOf(next));
   await render();
 }
+
+window.addEventListener('popstate', () => { view = viewFromHash(); message = null; render(); });
+
+/** Link that opens the phase in the CCS Model desktop app (registered URL scheme ccs-model:). */
+const modelLink = (run) => `ccs-model://open?run=${encodeURIComponent(run.id)}&folder=${encodeURIComponent(run.folder ?? '')}`;
 
 async function render() {
   const gen = ++generation;
@@ -142,6 +157,7 @@ async function renderRun(main, id, gen) {
       <div class="muted">${h(run.location)}${run.scope ? ` — ${nl(run.scope)}` : ''}</div>
       <div class="kv">
         <span>Folder: <code class="copy" data-copy="${h(config.root)}/${h(run.folder)}" title="Click to copy the full path">${h(run.folder)}</code></span>
+        <span><a class="button" href="${h(modelLink(run))}" title="Opens this phase in the CCS Model desktop app (must be installed on this PC)">Open model in CCS Model</a></span>
         <span>Quantity: <b>${f.quantity ?? '—'}${f.quantityTBD ? ' (TBD)' : ''}</b></span>
         <span>GP: <b>${f.gp != null ? `${h(f.gp)}%` : '—'}</b></span>
         <span>WPS: <b>${f.wps?.length ? h(f.wps.join(', ')) : '—'}</b></span>
