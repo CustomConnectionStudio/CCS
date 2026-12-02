@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationIcon>../Assets/CCS.ico</ApplicationIcon>
     <Version>0.1.0</Version>
-    <AssemblyName>CCS</AssemblyName>
+    <AssemblyName>CCS.Main</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="../Assets/CCS.ico" Link="Assets/CCS.ico"/>
