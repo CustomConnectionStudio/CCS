@@ -51,6 +51,9 @@ jobs:
       - name: Check Visual Studio solution project list
         shell: pwsh
         run: |
+          if (Select-String -LiteralPath CCS.sln -Pattern '^(<{7}|={7}$|>{7}|\|{7})') {
+            throw 'CCS.sln contains unresolved Git conflict markers.'
+          }
           $projects = dotnet sln CCS.sln list
           if ($LASTEXITCODE -ne 0 -or -not ($projects -match 'CCS.ModelPreview.*CCS[.]Main[.]csproj')) {
             throw 'CCS.sln is missing the Desktop model project.'
