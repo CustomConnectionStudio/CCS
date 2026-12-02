@@ -325,7 +325,7 @@ cd engine
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 cargo run -p ccs-docs                     # after editing process/*.json
-cargo run -p ccs-server -- --root /path/to/share --web-dir ../web   # UI from disk while editing web/
+cargo run --manifest-path ../web/server/Cargo.toml -- --root /path/to/share --web-dir ../web   # UI from disk while editing web/
 
 # desktop (Windows)
 cd engine && cargo build --release -p ccs-ffi
@@ -452,6 +452,7 @@ P-1 real folder tree ─▶ M-1, R-1, N-1
 ## 8. Changelog
 
 ### Unreleased
+- [Platform] Separated the Web server into `web/server` with its own Cargo manifest and lockfile. Web, Desktop, and workflow Engine build independently.
 - [Review] Added PdfCraft document structure inspection on the web project phase page, with a separate Windows build/install script. Desktop continues to use the bundled SolidCraft CLI for STEP model exchange.
 - [Model] Edit part names, marks and materials, save a checksummed CCS document, and export a CSV part list from the active model.
 
