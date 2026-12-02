@@ -38,3 +38,18 @@ See [`devNotes.md`](devNotes.md): spec, plan, tasks, decisions, changelog, and t
 | Shared workflow engine | `engine/Cargo.toml` | `cargo build --locked --workspace --manifest-path engine/Cargo.toml` |
 
 For Web drawing inspection on Windows, install the pinned PdfCraft CLI beside the Web server with `tools/Build-PdfReview.ps1`. The platform desktop shell remains buildable via `desktop/CCS.Desktop.sln`.
+
+## Build on Windows into `_Build`
+
+From the repository root, run `powershell -ExecutionPolicy Bypass -File .\Build_CCS.ps1`.
+Install Git, the .NET 8 SDK, rustup, and Visual Studio Build Tools with MSVC x64 and the Windows SDK on the build machine.
+
+| Output | Contents |
+|---|---|
+| `_Build/Web/` | `ccs-server.exe`, PdfCraft, and server settings. Edit `ccs-server.json` to set the project share. |
+| `_Build/Model3D/` | `CCS.exe` and `engine/solidcraft-cli.exe`. |
+| `_Build/Engine/` | `ccs_engine.dll`. |
+| `_Build/ProjectDesktop/` | WPF project-management client and its engine DLL. |
+| `_Build/.intermediate/` | Cargo and .NET intermediate build files. |
+
+Use `-Component Web`, `Model3D`, `Engine` or `ProjectDesktop` to build one component. Rebuilding Web preserves any existing `_Build/Web/ccs-server.json`.

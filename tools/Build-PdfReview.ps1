@@ -1,4 +1,4 @@
-param([string]$ServerDirectory)
+param([string]$ServerDirectory, [string]$CargoTargetDirectory)
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
@@ -7,15 +7,16 @@ $target = 'x86_64-pc-windows-msvc'
 & git -C $repo submodule update --init --recursive --depth 1 -- third_party/pdfcraft
 if ($LASTEXITCODE -ne 0) { throw 'Could not initialize PdfCraft.' }
 
+if (-not $CargoTargetDirectory) { $CargoTargetDirectory = Join-Path $repo 'third_party/pdfcraft/target' }
 Push-Location (Join-Path $repo 'third_party/pdfcraft')
 try {
-    & cargo build --locked --release --target-dir target --target $target -p pdfcraft-cli --bin pdfcraft-cli --no-default-features
+    & cargo build --locked --release --target-dir $CargoTargetDirectory --target $target -p pdfcraft-cli --bin pdfcraft-cli --no-default-features
     if ($LASTEXITCODE -ne 0) { throw 'PdfCraft CLI build failed.' }
 } finally {
     Pop-Location
 }
 
-$cli = Join-Path $repo "third_party/pdfcraft/target/$target/release/pdfcraft-cli.exe"
+$cli = Join-Path $CargoTargetDirectory "$target/release/pdfcraft-cli.exe"
 if ($ServerDirectory) {
     if (-not (Test-Path (Join-Path $ServerDirectory 'ccs-server.exe'))) {
         throw 'ServerDirectory must contain ccs-server.exe.'

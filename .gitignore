@@ -9,6 +9,9 @@ desktop/**/obj/
 
 # build output
 dist/
+/_Build/
+/desktop/CCS.ModelPreview/_Build/
+/web/server/target/
 
 # runtime
 *.tmp
