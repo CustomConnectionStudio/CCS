@@ -13,4 +13,9 @@
   <ItemGroup>
     <Resource Include="../Assets/CCS.ico" Link="Assets/CCS.ico"/>
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../CCS.Model/CCS.Model.csproj" />
+    <ProjectReference Include="../../CCS.Cad/CCS.Cad.csproj" />
+    <ProjectReference Include="../../CCS.Viewport/CCS.Viewport.csproj" />
+  </ItemGroup>
 </Project>

@@ -61,3 +61,13 @@ Visual Studio and direct .NET builds use `_Build/.intermediate/dotnet`. Direct C
 Open `CCS.sln` from the repository root to see the Desktop 3D project, project-management Desktop, C# engine wrapper, and wrapper tests in **Solution Explorer**. The **Web** and **Engine (Rust)** folders expose their Cargo manifests and source entry points as solution items. Build Rust with Cargo or with `Build_CCS.ps1`.
 
 For WPF model debugging, select **CCS.Main** as the startup project. To build and package both external engines, use the root build script.
+
+### Desktop model projects
+
+| Project | Responsibility |
+|---|---|
+| `CCS.Main` | WPF startup and user workflows. |
+| `CCS.Model` | CCS documents, part metadata, persistence and CSV part lists. |
+| `CCS.Cad` | SolidCraft process integration and STEP/OBJ preview exchange. |
+| `CCS.Geometry` | Shared point and mesh data without a WPF dependency. |
+| `CCS.Viewport` | WPF CAD canvas, grid and mesh rendering adapter. |

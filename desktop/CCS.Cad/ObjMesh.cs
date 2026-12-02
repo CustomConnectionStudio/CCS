@@ -1,16 +1,15 @@
 using System.Globalization;
 using System.IO;
-using System.Windows.Media;
-using System.Windows.Media.Media3D;
+using CCS.Geometry;
 
-namespace CCS;
+namespace CCS.Cad;
 
-internal sealed record ObjMesh(MeshGeometry3D Mesh, int ObjectCount)
+public sealed record ObjMesh(MeshData Mesh, int ObjectCount)
 {
     public static ObjMesh Read(string path, CancellationToken cancellation)
     {
-        var positions = new Point3DCollection();
-        var indices = new Int32Collection();
+        var positions = new List<MeshPoint>();
+        var indices = new List<int>();
         var objects = 0;
         foreach (var line in File.ReadLines(path))
         {
@@ -28,7 +27,7 @@ internal sealed record ObjMesh(MeshGeometry3D Mesh, int ObjectCount)
                 case "v":
                     if (tokens.Length < 4 || positions.Count >= 2_000_000)
                         throw new InvalidDataException("Invalid OBJ vertex or preview vertex limit exceeded.");
-                    positions.Add(new Point3D(Coordinate(tokens[1]), Coordinate(tokens[2]), Coordinate(tokens[3])));
+                    positions.Add(new MeshPoint(Coordinate(tokens[1]), Coordinate(tokens[2]), Coordinate(tokens[3])));
                     break;
                 case "f":
                     if (tokens.Length < 4 || indices.Count + 3L * (tokens.Length - 3) > 6_000_000)
@@ -47,9 +46,7 @@ internal sealed record ObjMesh(MeshGeometry3D Mesh, int ObjectCount)
             }
         }
         if (indices.Count == 0) throw new InvalidDataException("SolidCraft returned no drawable triangles.");
-        var mesh = new MeshGeometry3D { Positions = positions, TriangleIndices = indices };
-        mesh.Freeze();
-        return new ObjMesh(mesh, objects);
+        return new ObjMesh(new MeshData(positions, indices), objects);
     }
 
     private static double Coordinate(string text) =>
