@@ -2,7 +2,7 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CCS Model 3D", "desktop\CCS.ModelPreview\src\CCS.csproj", "{E45CF571-CA77-4C49-83D3-C6D35A2A34AD}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CCS.Main", "desktop\CCS.ModelPreview\src\CCS.Main.csproj", "{E45CF571-CA77-4C49-83D3-C6D35A2A34AD}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ccs.Desktop", "desktop\Ccs.Desktop\Ccs.Desktop.csproj", "{4B793BB9-29CB-5246-A7AE-84AFE17A0AE6}"
 EndProject

@@ -34,7 +34,7 @@ See [`devNotes.md`](devNotes.md): spec, plan, tasks, decisions, changelog, and t
 | Project | Entry point | Build |
 |---|---|---|
 | Web | `web/server/Cargo.toml` embeds the UI from `web/` | `cargo build --locked --release --manifest-path web/server/Cargo.toml` |
-| Desktop model workspace | `desktop/CCS.ModelPreview/src/CCS.csproj` | On Windows, run `desktop/CCS.ModelPreview/Build_CCS.ps1` to package SolidCraft with the WPF app. |
+| Desktop model workspace | `desktop/CCS.ModelPreview/src/CCS.Main.csproj` | On Windows, run `desktop/CCS.ModelPreview/Build_CCS.ps1` to package SolidCraft with the WPF app. |
 | Shared workflow engine | `engine/Cargo.toml` | `cargo build --locked --workspace --manifest-path engine/Cargo.toml` |
 
 For Web drawing inspection on Windows, install the pinned PdfCraft CLI beside the Web server with `tools/Build-PdfReview.ps1`. The platform desktop shell remains buildable via `desktop/CCS.Desktop.sln`.
@@ -47,7 +47,7 @@ Install Git, the .NET 8 SDK, rustup, and Visual Studio Build Tools with MSVC x64
 | Output | Contents |
 |---|---|
 | `_Build/Web/` | `ccs-server.exe`, PdfCraft, and server settings. Edit `ccs-server.json` to set the project share. |
-| `_Build/Model3D/` | `CCS.exe` and `engine/solidcraft-cli.exe`. |
+| `_Build/Model3D/` | `CCS.Main.exe` and `engine/solidcraft-cli.exe`. |
 | `_Build/Engine/` | `ccs_engine.dll`. |
 | `_Build/ProjectDesktop/` | WPF project-management client and its engine DLL. |
 | `_Build/.intermediate/` | Cargo and .NET intermediate build files. |
@@ -60,4 +60,4 @@ Visual Studio and direct .NET builds use `_Build/.intermediate/dotnet`. Direct C
 
 Open `CCS.sln` from the repository root to see the Desktop 3D project, project-management Desktop, C# engine wrapper, and wrapper tests in **Solution Explorer**. The **Web** and **Engine (Rust)** folders expose their Cargo manifests and source entry points as solution items. Build Rust with Cargo or with `Build_CCS.ps1`.
 
-For WPF model debugging, select **CCS Model 3D** as the startup project. To build and package both external engines, use the root build script.
+For WPF model debugging, select **CCS.Main** as the startup project. To build and package both external engines, use the root build script.

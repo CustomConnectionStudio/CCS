@@ -26,7 +26,7 @@ try {
 } finally {
     Pop-Location
 }
-$publishArgs = @('publish', (Join-Path $root 'src\CCS.csproj'), '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true', '-o', $target)
+$publishArgs = @('publish', (Join-Path $root 'src\CCS.Main.csproj'), '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true', '-o', $target)
 if ($DotnetArtifactsDirectory) { $publishArgs += "-p:ArtifactsPath=$DotnetArtifactsDirectory" }
 Invoke-Checked dotnet $publishArgs
 $engine = Join-Path $target 'engine'
@@ -36,4 +36,4 @@ foreach ($notice in @('LICENSE-MIT', 'LICENSE-APACHE', 'LICENSE-BRAND', 'ATTRIBU
     $source = Join-Path $upstream $notice
     if (Test-Path $source) { Copy-Item $source $engine -Force }
 }
-Write-Host ("Run " + (Join-Path $target 'CCS.exe'))
+Write-Host ("Run " + (Join-Path $target 'CCS.Main.exe'))

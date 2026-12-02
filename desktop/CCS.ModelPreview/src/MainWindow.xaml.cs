@@ -21,14 +21,17 @@ public partial class MainWindow : Window
     private bool dirty;
     private string? sourceName;
     private Rect3D bounds = Rect3D.Empty;
-    private Point? orbitStart;
+    private Point? dragStart;
+    private MouseButton dragButton;
+    private Vector3D pan;
     private double yaw = Math.PI / 4;
     private double pitch = Math.PI / 6;
 
     public MainWindow()
     {
         InitializeComponent();
-        Canvas.SizeChanged += (_, _) => Fit();
+        Canvas.SizeChanged += (_, _) => UpdateCamera();
+        Loaded += (_, _) => Fit();
     }
 
     private async void OpenStep(object sender, RoutedEventArgs e) => await OpenAsync();
@@ -384,74 +387,115 @@ public partial class MainWindow : Window
             case "SAVECCSCOPY": await SaveCopyAsync(); break;
             case "OPENSTEP": await OpenAsync(); break;
             case "EXPORTSTEP": await ExportAsync(); break;
+            case "F":
             case "FIT": Fit(); break;
+            case "VI":
             case "ISO": IsoView(sender, e); break;
+            case "VT":
             case "TOP": TopView(sender, e); break;
+            case "VF":
+            case "FRONT": FrontView(sender, e); break;
+            case "VR":
+            case "RIGHT": RightView(sender, e); break;
+            case "GRID":
+                GridToggle.IsChecked = GridToggle.IsChecked != true;
+                UpdateCamera();
+                break;
             case "CANCEL": operation?.Cancel(); break;
-            default: SetStatus("Commands: OPENCCS, SAVECCSCOPY, OPENSTEP, EXPORTSTEP, FIT, ISO, TOP, CANCEL."); break;
+            default: SetStatus("Commands: OPENCCS, SAVECCSCOPY, OPENSTEP, EXPORTSTEP, FIT, ISO, TOP, FRONT, RIGHT, GRID, CANCEL."); break;
         }
     }
 
     private void FitView(object sender, RoutedEventArgs e) => Fit();
 
-    private void IsoView(object sender, RoutedEventArgs e)
-    {
-        yaw = Math.PI / 4;
-        pitch = Math.PI / 6;
-        Fit();
-    }
+    private void IsoView(object sender, RoutedEventArgs e) => SetView("ISO", Math.PI / 4, Math.PI / 6);
+    private void TopView(object sender, RoutedEventArgs e) => SetView("TOP", -Math.PI / 2, Math.PI / 2);
+    private void FrontView(object sender, RoutedEventArgs e) => SetView("FRONT", -Math.PI / 2, 0);
+    private void RightView(object sender, RoutedEventArgs e) => SetView("RIGHT", 0, 0);
+    private void ToggleGrid(object sender, RoutedEventArgs e) => UpdateCamera();
 
-    private void TopView(object sender, RoutedEventArgs e)
+    private void SetView(string name, double azimuth, double elevation)
     {
-        yaw = -Math.PI / 2;
-        pitch = Math.PI / 2;
+        yaw = azimuth;
+        pitch = elevation;
+        ViewMenu.Header = name + " ▾";
         Fit();
     }
 
     private void Fit()
     {
-        if (bounds.IsEmpty) return;
-        var size = bounds.Size;
-        var diagonal = new Vector3D(size.X, size.Y, size.Z).Length;
+        pan = default;
+        var diagonal = bounds.IsEmpty ? 850 : new Vector3D(bounds.SizeX, bounds.SizeY, bounds.SizeZ).Length;
         Camera.Width = Math.Max(1, diagonal * 1.18 * Math.Max(1, Canvas.ActualWidth / Math.Max(1, Canvas.ActualHeight)));
         UpdateCamera();
     }
 
     private void UpdateCamera()
     {
-        if (bounds.IsEmpty) return;
-        var center = new Point3D(bounds.X + bounds.SizeX / 2, bounds.Y + bounds.SizeY / 2, bounds.Z + bounds.SizeZ / 2);
+        var center = bounds.IsEmpty ? new Point3D() :
+            new Point3D(bounds.X + bounds.SizeX / 2, bounds.Y + bounds.SizeY / 2, bounds.Z + bounds.SizeZ / 2);
+        center += pan;
         var outward = new Vector3D(Math.Cos(yaw) * Math.Cos(pitch), Math.Sin(yaw) * Math.Cos(pitch), Math.Sin(pitch));
-        var size = bounds.Size;
-        var distance = Math.Max(10, new Vector3D(size.X, size.Y, size.Z).Length * 2);
+        var up = new Vector3D(-Math.Cos(yaw) * Math.Sin(pitch), -Math.Sin(yaw) * Math.Sin(pitch), Math.Cos(pitch));
+        var right = Vector3D.CrossProduct(up, outward);
+        var distance = bounds.IsEmpty ? 2000 : Math.Max(10, new Vector3D(bounds.SizeX, bounds.SizeY, bounds.SizeZ).Length * 2);
         Camera.Position = center + outward * distance;
         Camera.LookDirection = -outward;
-        Camera.UpDirection = new Vector3D(-Math.Cos(yaw) * Math.Sin(pitch), -Math.Sin(yaw) * Math.Sin(pitch), Math.Cos(pitch));
+        Camera.UpDirection = up;
+        CanvasGrid.SetView(center, right, up, Camera.Width, GridToggle.IsChecked == true);
     }
 
     private void Zoom(object sender, MouseWheelEventArgs e)
     {
-        if (bounds.IsEmpty) return;
         Camera.Width = Math.Clamp(Camera.Width * Math.Pow(0.85, e.Delta / 120.0), 0.001, 1e12);
+        UpdateCamera();
+        e.Handled = true;
     }
 
-    private void StartOrbit(object sender, MouseButtonEventArgs e)
+    private void StartDrag(object sender, MouseButtonEventArgs e)
     {
-        if (!bounds.IsEmpty && Canvas.CaptureMouse()) orbitStart = e.GetPosition(Canvas);
+        if (e.Source != DrawingArea || e.ChangedButton is not (MouseButton.Left or MouseButton.Middle)) return;
+        if (e.ChangedButton == MouseButton.Middle && e.ClickCount == 2)
+        {
+            Fit();
+            e.Handled = true;
+            return;
+        }
+        if (dragStart != null || !DrawingArea.CaptureMouse()) return;
+        dragStart = e.GetPosition(DrawingArea);
+        dragButton = e.ChangedButton;
+        e.Handled = true;
     }
 
-    private void Orbit(object sender, MouseEventArgs e)
+    private void Drag(object sender, MouseEventArgs e)
     {
-        if (orbitStart is not Point start) return;
-        var position = e.GetPosition(Canvas);
-        yaw -= (position.X - start.X) * 0.01;
-        pitch = Math.Clamp(pitch + (position.Y - start.Y) * 0.01, -Math.PI / 2, Math.PI / 2);
-        orbitStart = position;
+        if (dragStart is not Point start) return;
+        var position = e.GetPosition(DrawingArea);
+        var delta = position - start;
+        if (dragButton == MouseButton.Middle && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
+        {
+            var up = Camera.UpDirection;
+            var right = Vector3D.CrossProduct(Camera.LookDirection, up);
+            var worldPerPixel = Camera.Width / Math.Max(1, DrawingArea.ActualWidth);
+            pan += (-delta.X * right + delta.Y * up) * worldPerPixel;
+        }
+        else
+        {
+            yaw -= delta.X * 0.01;
+            pitch = Math.Clamp(pitch + delta.Y * 0.01, -Math.PI / 2, Math.PI / 2);
+            ViewMenu.Header = "3D ▾";
+        }
+        dragStart = position;
         UpdateCamera();
     }
 
-    private void EndOrbit(object sender, MouseButtonEventArgs e) => Canvas.ReleaseMouseCapture();
-    private void LostOrbit(object sender, MouseEventArgs e) => orbitStart = null;
+    private void EndDrag(object sender, MouseButtonEventArgs e)
+    {
+        if (dragStart != null && e.ChangedButton == dragButton)
+            DrawingArea.ReleaseMouseCapture();
+    }
+
+    private void LostDrag(object sender, MouseEventArgs e) => dragStart = null;
 
     private static string Format(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
     public sealed record ModelProperty(string Name, string Value);

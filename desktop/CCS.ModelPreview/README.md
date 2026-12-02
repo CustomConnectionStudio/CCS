@@ -8,14 +8,14 @@ Use Windows with the .NET 8 SDK, Git, rustup, and Visual Studio Build Tools with
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\Build_CCS.ps1
-..\..\_Build\Model3D\CCS.exe
+..\..\_Build\Model3D\CCS.Main.exe
 ```
 
 The script initializes the pinned `third_party/solidcraft` submodule and builds the headless Rust CLI. The published app runs the bundled engine locally and does not require the SolidCraft GUI or a network connection. The build downloads dependencies. Keep the entire `_Build/Model3D` folder together for deployment. Visual Studio builds under `_Build/.intermediate/dotnet`. For STEP debugging, place the published `engine/solidcraft-cli.exe` next to the Debug executable in an `engine` subfolder.
 
 ## Model review
 
-Open a STEP file. SolidCraft reads its geometry and generates a display OBJ for the WPF viewport. Drag to orbit, use the mouse wheel to zoom, and select Fit, ISO or TOP as needed. Export STEP As reopens the staged original with SolidCraft and writes a STEP through the kernel. The OBJ serves only as the display mesh. Export is withheld if the engine reports diagnostics. The tool does not edit the original input.
+Open a STEP file. SolidCraft reads its geometry and generates a display OBJ for the WPF viewport. Drag with the left button to orbit, use the wheel to zoom, drag with the middle button to pan, and double-click the middle button to fit. The canvas view menu provides ISO, TOP, FRONT and RIGHT. GRID toggles the projected XY grid. Export STEP As reopens the staged original with SolidCraft and writes a STEP through the kernel. The OBJ serves only as the display mesh. Export is withheld if the engine reports diagnostics. The tool does not edit the original input.
 
 ## Migration status
 
