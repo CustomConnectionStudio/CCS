@@ -32,4 +32,4 @@ Toolchains: SolidCraft pins Rust **1.99.1** (`solidcraft/rust-toolchain.toml`). 
 
 ## Application boundaries
 
-The C#/WPF Desktop workspace works with models and builds only SolidCraft. PdfCraft belongs to the drawing review workflow in the project platform. Run `tools/Build-PdfReview.ps1` on Windows to build its CLI separately for review integration. The workflow integration is pending.
+The C#/WPF Desktop workspace works with models and builds only SolidCraft. PdfCraft belongs to the drawing review workflow in the project platform. Run `tools/Build-PdfReview.ps1` on Windows to build its CLI separately for review integration. Use `tools/Build-PdfReview.ps1 -ServerDirectory <folder-containing-ccs-server.exe>` to build and install it for the web server. On a project phase page, select a drawing under **PDF drawing inspection**. The server returns a document structure report and discards the temporary upload. The upload limit is 16 MiB. Markup and revision comparison remain pending.

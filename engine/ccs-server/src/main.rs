@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tiny_http::{Header, Method, Request, Response, Server};
 
+mod pdf_review;
 mod web;
 
 #[derive(Debug, Default, Deserialize)]
@@ -92,7 +93,11 @@ fn error_body(kind: &str, message: &str) -> serde_json::Value {
 pub fn handle(svc: &Service, web_dir: Option<&Path>, mut req: Request) {
     let url = req.url().split('?').next().unwrap_or("/").to_string();
     let response = if let Some(method) = url.strip_prefix("/api/") {
-        api(svc, method, &mut req)
+        if method == "inspectPdf" {
+            pdf_review::inspect(&mut req)
+        } else {
+            api(svc, method, &mut req)
+        }
     } else if *req.method() == Method::Get || *req.method() == Method::Head {
         web::serve(&url, web_dir)
     } else {
