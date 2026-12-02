@@ -66,4 +66,4 @@ For WPF model debugging, select **CCS.Main** as the startup project. To build an
 
 ### Model viewport controls
 
-Use **Model Views** and **Visual Style** at the upper left, and **ViewCube** at the upper right. Click to select an object. Drag left to right to select fully enclosed objects, or right to left to select any intersected objects. Shift removes hits from the current selection and Esc clears it. Middle-drag pans, Shift+middle-drag orbits and the wheel zooms.
+Use **Model Views** and **Visual Style** at the upper left, and **ViewCube** at the upper right. Click a ViewCube face, edge or corner to animate to that view, or drag the cube to orbit. Click an object to select it. Click empty space and a second corner to define a selection box, or hold the left mouse button and drag. Drag left to right to select fully enclosed objects, or right to left to select any intersected objects. Shift removes hits from the current selection and Esc clears it. Middle-drag pans, Shift+middle-drag orbits and the wheel zooms.

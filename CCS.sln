@@ -46,12 +46,18 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CCS.3D", "desktop\CCS.3D\CC
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CCS.Viewport", "desktop\CCS.Viewport\CCS.Viewport.csproj", "{1A7E46E3-BDDE-46A8-9843-FF3C832629C7}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CCS.Viewport.Tests", "desktop\CCS.Viewport.Tests\CCS.Viewport.Tests.csproj", "{38FE6349-FDB1-4EE2-91C1-B1A7A5944794}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{38FE6349-FDB1-4EE2-91C1-B1A7A5944794}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{38FE6349-FDB1-4EE2-91C1-B1A7A5944794}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{38FE6349-FDB1-4EE2-91C1-B1A7A5944794}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{38FE6349-FDB1-4EE2-91C1-B1A7A5944794}.Release|Any CPU.Build.0 = Release|Any CPU
 		{DBB5CBF9-2A17-49CD-9369-419EDEF6882C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{DBB5CBF9-2A17-49CD-9369-419EDEF6882C}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{DBB5CBF9-2A17-49CD-9369-419EDEF6882C}.Release|Any CPU.ActiveCfg = Release|Any CPU
@@ -86,6 +92,7 @@ Global
 		{AD441F3E-8A09-5E29-836A-A7174F7E6FF3}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
+		{38FE6349-FDB1-4EE2-91C1-B1A7A5944794} = {8266009F-5670-45C9-8BEB-5A8B82D6DA24}
 		{DBB5CBF9-2A17-49CD-9369-419EDEF6882C} = {8266009F-5670-45C9-8BEB-5A8B82D6DA24}
 		{7BA4471A-EB6F-428B-B045-ACB5B3FB68C9} = {8266009F-5670-45C9-8BEB-5A8B82D6DA24}
 		{9DD078E2-DC4C-4DE1-9EB6-1AC7AAE26437} = {8266009F-5670-45C9-8BEB-5A8B82D6DA24}
