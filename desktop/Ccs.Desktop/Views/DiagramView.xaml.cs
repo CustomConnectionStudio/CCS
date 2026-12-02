@@ -12,7 +12,7 @@ namespace Ccs.Desktop.Views;
 public partial class DiagramView : UserControl
 {
     public static readonly DependencyProperty MermaidProperty = DependencyProperty.Register(
-        nameof(Mermaid), typeof(string), typeof(DiagramView), new PropertyMetadata(null, (d, _) => _ = ((DiagramView)d).RenderAsync()));
+        nameof(Mermaid), typeof(string), typeof(DiagramView), new PropertyMetadata(null, (d, e) => _ = ((DiagramView)d).RenderAsync()));
 
     private Task? _init;
     private bool _ready;

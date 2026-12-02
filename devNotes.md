@@ -1,7 +1,7 @@
 # CCS – Development Notes
 
 > Format: [GitHub Spec Kit](https://github.com/github/spec-kit) (constitution → spec → plan → tasks), kept in one file.
-> **Every change to the repo adds an entry to the [Changelog](#7-changelog) and updates the affected sections.**
+> **Every change to the repo adds an entry to the [Changelog](#8-changelog) and updates the affected sections.**
 
 | | |
 |---|---|
@@ -209,14 +209,14 @@ deploy/                      files shipped in CCS-Web.zip
 - ✅ T-025 `ccs_engine.dll` C ABI (`ccs-ffi`), panic-safe
 - ✅ T-026 `Ccs.Engine` P/Invoke wrapper + xUnit tests
 - ✅ T-027 WPF app: share picker, phases, create, dynamic step forms, evidence → open folder, history, diagrams (WebView2), registry, process
-- ⏳ T-028 First green Windows CI run (needs push access to the repo)
+- ⏳ T-028 First green Windows CI run (pushed; fixing build issues) → **Dev 3 / D-1**
 
 ### Phase 5 – Polish / next
-- ☐ T-030 Manual WPF checklist on Windows: first-run picker, create phase, OEM track, conflict message, open folder
-- ☐ T-031 Try on the real network share. Replace `folder_layout.json` with the real tree
-- ☐ T-040 Windows authentication (or reverse proxy) for office mode
-- ☐ T-041 Optional index for large shares
-- ☐ T-042 Installer / auto-update for WPF (MSIX or simple zip)
+- ☐ T-030 Manual WPF checklist on Windows: first-run picker, create phase, OEM track, conflict message, open folder → **Dev 3 / D-1**
+- ☐ T-031 Try on the real network share. Replace `folder_layout.json` with the real tree → **Dev 4 / P-1 + Dev 1 / E-2**
+- ☐ T-040 Windows authentication (or reverse proxy) for office mode → **Dev 2 / W-1**
+- ☐ T-041 Optional index for large shares → **Dev 1 / E-4**
+- ☐ T-042 Installer / auto-update for WPF (MSIX or simple zip) → **Dev 3 / D-4**
 
 ---
 
@@ -243,7 +243,72 @@ Change checklist (every PR):
 
 ---
 
-## 6. Decisions (ADR log)
+## 6. Team & work split (4 people)
+
+**Principle: split along the architecture.** Each person owns separate folders, so parallel work rarely conflicts. Only two contracts are shared, and each has one owner:
+- **API contract** = method list + arguments + JSON shapes of `Service::call` (FR-011, `docs/api.md`). Owner: **Dev 1**.
+- **Process contract** = `process/*.json` (flow, step forms, folder layout). Owner: **Dev 4**.
+
+Anyone who needs a contract change opens a small PR (or issue) to the owner first, then builds against it.
+
+| Role | Owns (folders) | Mission | Reviews PRs of |
+|---|---|---|---|
+| **Dev 1 – Engine** (Rust) | `engine/ccs-engine`, `engine/ccs-ffi`, `engine/ccs-docs` | Rules, storage on the share, API contract, performance | Dev 4 (process changes need engine tests) |
+| **Dev 2 – Web** (Rust + JS) | `engine/ccs-server`, `web/`, `deploy/` | Web app for the office: auth, service mode, UI | Dev 3 (UI parity) |
+| **Dev 3 – Desktop** (C#/WPF) | `desktop/` | WPF app: parity with web, installer, desktop-only extras | Dev 2 (UI parity) |
+| **Dev 4 – Process, QA & Release** | `process/`, `docs/`, `devNotes.md`, `.github/` | Real folder tree and forms, acceptance tests with users, releases | Dev 1 (engine changes vs. the spec) |
+
+Review pairs: **1 ↔ 4** (logic and spec) and **2 ↔ 3** (UI parity). Each pair learns the other's area, so nobody is a single point of failure.
+
+### 6.1 Sprint 1 (2 weeks) – backlog per person
+
+Days 1–2 unblock everyone: Dev 1 publishes the API doc, and Dev 4 brings the real folder tree.
+
+**Dev 1 – Engine**
+- ☐ E-1 (day 1) Write `docs/api.md`: every method, args, response and error kind, with JSON examples. Generated or checked by a test so it cannot go stale.
+- ☐ E-2 Apply the real `folder_layout.json` from P-1. Run the store tests against the real SMB share/NAS: lock, rename, stale lock (T-031, R-2).
+- ☐ E-3 `lifecycle.json` schema migration (`schema` field): load v1 and upgrade on write. Test with fixture files.
+- ☐ E-4 Large-share performance: benchmark `listRuns` on 1,000 phases, add an optional index file if > 2 s (T-041).
+- ☐ E-5 New methods requested by Dev 2/3 (e.g. `undoLastStep` for admins, `addNote`), added to `METHODS` + tests + api.md.
+
+**Dev 2 – Web**
+- ☐ W-1 Office-mode authentication (T-040, R-1). Decide between (a) IIS/ARR reverse proxy with Windows auth passing the user name and (b) a users file. Record the decision as an ADR, then implement. The user name comes from auth, not the free-text box.
+- ☐ W-2 Run `ccs-server.exe` as a Windows service (`--install-service` / `--uninstall-service`) + a deploy guide.
+- ☐ W-3 UI: search/filter phases (PRJ, ES, stage, TBD), auto-refresh every 30 s, keyboard-friendly forms.
+- ☐ W-4 Playwright end-to-end test in CI (create → OEM track → release), with Dev 4's scenarios.
+
+**Dev 3 – Desktop**
+- ☐ D-1 (day 1) Get the WPF publish green in CI. Run checklist T-030 on Windows and log the bugs.
+- ☐ D-2 Parity with W-3: search/filter, auto-refresh (poll `listRuns` or a `FileSystemWatcher` on `_ccs`).
+- ☐ D-3 Desktop extras: drag files onto a step to copy them into its evidence folder; open/preview evidence files.
+- ☐ D-4 Packaging and update (T-042): signed zip or MSIX, version shown in the app, "new version available" check on the share.
+
+**Dev 4 – Process, QA & Release**
+- ☐ P-1 (day 1) Collect the real folder tree of the share (`tree /d`) and the naming rules. Update `process/folder_layout.json` and the evidence folders/extensions.
+- ☐ P-2 Review every step form with the detailers: which fields are required, field names, extra steps. Update `process/step_forms.json` and `docs` (`ccs-docs`).
+- ☐ P-3 Write the acceptance scenarios (Given/When/Then, section 2.2) as a test sheet. Run them with 2–3 real users on the web exe against a copy of the share.
+- ☐ P-4 Releases: tag `v0.1.x` → CI publishes `CCS-Web.zip` / `CCS-Desktop.zip`. Changelog, deploy notes, 1-page user guide.
+
+### 6.2 Dependencies
+```text
+E-1 api.md ─────────────┬─▶ W-1/W-3 (web) ─┐
+                        └─▶ D-2/D-3 (wpf) ─┤
+P-1 real folder tree ─▶ E-2 real share ────┼─▶ P-3 user acceptance ─▶ P-4 release v0.2
+P-2 forms review ──────────────────────────┘
+W-3 ⇄ D-2 (same features, ship together for parity)
+E-5 new methods ◀── requests from W-x / D-x
+```
+
+### 6.3 Working agreement
+- Branch per task: `e-2-real-share`, `w-1-auth`, `d-1-ci-green`, `p-1-folder-layout`. Small PRs into `main`. CI must be green, plus 1 review from the pair partner.
+- A PR that changes behaviour updates sections 2–4 of this file and adds one line under **Changelog › Unreleased**, tagged with its task id, e.g. `- [W-3] Phase search and filter`. This file is append-only, so merges stay trivial.
+- Only Dev 1 edits `METHODS` / `service.rs`, and only Dev 4 edits `process/*.json`. Others request changes.
+- Web and desktop features that users see ship in the same release (parity).
+- 15-minute sync twice a week, focused on contract changes and blockers.
+
+---
+
+## 7. Decisions (ADR log)
 | # | Date | Decision | Why |
 |---|---|---|---|
 | D-1 | 2026-12-02 | Rust engine shared via HTTP (web) and C ABI (WPF) | One rule set. Single-file deploy. User choice |
@@ -252,10 +317,15 @@ Change checklist (every PR):
 | D-4 | 2026-12-02 | Mermaid rendered client-side (browser / WebView2) from engine-generated text | Same diagrams as the docs. No graph layout code to maintain |
 | D-5 | 2026-12-02 | Optimistic `rev` check + per-project lock file | Works on SMB without a server. Prevents lost updates |
 | D-6 | 2026-12-02 | Node.js prototype removed | Superseded by the Rust engine (D-1). Its tests were ported 1:1 |
+| D-7 | 2026-12-02 | Team split by architecture boundary (engine / web / desktop / process+QA) with single owners for the API and process contracts | Parallel work with few merge conflicts. Clear owner for every shared interface |
 
 ---
 
-## 7. Changelog
+## 8. Changelog
+
+### Unreleased
+- [P-4] Fixed XML comment in `desktop/Directory.Build.props` that broke the first Windows CI build.
+- Added section 6 *Team & work split* (4 roles, sprint 1 backlog, dependencies, working agreement).
 
 ### 2026-12-02 — v0.1.0 (initial)
 - Added process sources from the uploaded files (`project_lifecycle_EN.md`, `_VI.md`, `project_lifecycle_process.json`). Converted to English-only keys (`label`, `title`, `condition`).
