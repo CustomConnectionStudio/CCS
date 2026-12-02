@@ -194,48 +194,12 @@ public partial class MainWindow : Window
         });
     }
 
-    private async void InspectPdf(object sender, RoutedEventArgs e) => await InspectPdfAsync();
-
-    private async Task InspectPdfAsync()
-    {
-        if (operation != null) return;
-        var dialog = new OpenFileDialog { Filter = "PDF drawings|*.pdf" };
-        if (dialog.ShowDialog(this) != true) return;
-
-        await RunAsync("Inspecting PDF with PdfCraft…", async token =>
-        {
-            var result = await SolidCraft.RunAsync("pdfcraft-cli", ["info", dialog.FileName], token);
-            token.ThrowIfCancellationRequested();
-            if (string.IsNullOrWhiteSpace(result.Output))
-                throw new InvalidDataException("PdfCraft returned no inspection results.");
-            var report = new Window
-            {
-                Owner = this,
-                Title = $"PDF inspection — {Path.GetFileName(dialog.FileName)}",
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
-                Width = 720,
-                Height = 520,
-                Content = new TextBox
-                {
-                    Text = result.Output + (result.Diagnostics.Length == 0 ? "" : "\n\nDiagnostics\n" + result.Diagnostics),
-                    IsReadOnly = true,
-                    TextWrapping = TextWrapping.Wrap,
-                    VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                    Margin = new Thickness(12)
-                }
-            };
-            report.ShowDialog();
-            SetStatus($"Inspected PDF structure: {Path.GetFileName(dialog.FileName)}");
-        });
-    }
-
     private async Task RunAsync(string message, Func<CancellationToken, Task> work)
     {
         using var cancellation = new CancellationTokenSource();
         operation = cancellation;
         OpenButton.IsEnabled = false;
         OpenCcsButton.IsEnabled = false;
-        InspectPdfButton.IsEnabled = false;
         SaveCopyButton.IsEnabled = false;
         ExportButton.IsEnabled = false;
         CancelButton.IsEnabled = true;
@@ -252,7 +216,6 @@ public partial class MainWindow : Window
             operation = null;
             OpenButton.IsEnabled = true;
             OpenCcsButton.IsEnabled = true;
-            InspectPdfButton.IsEnabled = true;
             SaveCopyButton.IsEnabled = legacyDocument != null;
             ExportButton.IsEnabled = modelFolder != null;
             CancelButton.IsEnabled = false;
@@ -313,7 +276,6 @@ public partial class MainWindow : Window
         Command.Clear();
         switch (command)
         {
-            case "CHECKPDF": await InspectPdfAsync(); break;
             case "OPENCCS": await OpenCcsAsync(); break;
             case "SAVECCSCOPY": await SaveCopyAsync(); break;
             case "OPENSTEP": await OpenAsync(); break;
@@ -322,7 +284,7 @@ public partial class MainWindow : Window
             case "ISO": IsoView(sender, e); break;
             case "TOP": TopView(sender, e); break;
             case "CANCEL": operation?.Cancel(); break;
-            default: SetStatus("Commands: CHECKPDF, OPENCCS, SAVECCSCOPY, OPENSTEP, EXPORTSTEP, FIT, ISO, TOP, CANCEL."); break;
+            default: SetStatus("Commands: OPENCCS, SAVECCSCOPY, OPENSTEP, EXPORTSTEP, FIT, ISO, TOP, CANCEL."); break;
         }
     }
 

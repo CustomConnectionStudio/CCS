@@ -8,19 +8,9 @@ internal static class SolidCraft
 {
     public static async Task<string> ConvertAsync(string input, string output, CancellationToken cancellation)
     {
-        var result = await RunAsync("solidcraft-cli", ["run", "--in", input, "--out", output, "--quiet"], cancellation)
-            .ConfigureAwait(false);
-        if (!File.Exists(output) || new FileInfo(output).Length == 0)
-            throw new IOException($"SolidCraft did not produce an output. {result.Diagnostics}");
-        return result.Diagnostics;
-    }
-
-    public static async Task<(string Output, string Diagnostics)> RunAsync(
-        string engineName, string[] arguments, CancellationToken cancellation)
-    {
-        var executable = Path.Combine(AppContext.BaseDirectory, "engine", engineName + ".exe");
+        var executable = Path.Combine(AppContext.BaseDirectory, "engine", "solidcraft-cli.exe");
         if (!File.Exists(executable))
-            throw new FileNotFoundException($"{engineName} is missing. Run Build_CCS.ps1.", executable);
+            throw new FileNotFoundException("SolidCraft is missing. Run Build_CCS.ps1 to build the bundled engine.", executable);
 
         var start = new ProcessStartInfo(executable)
         {
@@ -29,24 +19,24 @@ internal static class SolidCraft
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
-        foreach (var arg in arguments)
+        foreach (var arg in new[] { "run", "--in", input, "--out", output, "--quiet" })
             start.ArgumentList.Add(arg);
 
         cancellation.ThrowIfCancellationRequested();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         timeout.CancelAfter(TimeSpan.FromMinutes(15));
-        using var process = Process.Start(start) ?? throw new IOException($"Could not start {engineName}.");
+        using var process = Process.Start(start) ?? throw new IOException("Could not start SolidCraft.");
         var diagnostics = DrainAsync(process.StandardError, timeout.Token);
         var stdout = DrainAsync(process.StandardOutput, timeout.Token);
         try
         {
             await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
-            var output = await stdout.ConfigureAwait(false);
+            await stdout.ConfigureAwait(false);
             var detail = await diagnostics.ConfigureAwait(false);
             timeout.Token.ThrowIfCancellationRequested();
-            if (process.ExitCode != 0)
-                throw new IOException($"{engineName} failed (exit {process.ExitCode}). {detail}");
-            return (output.Trim(), detail.Trim());
+            if (process.ExitCode != 0 || !File.Exists(output) || new FileInfo(output).Length == 0)
+                throw new IOException($"SolidCraft did not produce an output (exit {process.ExitCode}). {detail}");
+            return detail.Trim();
         }
         catch (OperationCanceledException)
         {
@@ -56,7 +46,7 @@ internal static class SolidCraft
             try { await Task.WhenAll(stdout, diagnostics).ConfigureAwait(false); }
             catch (OperationCanceledException) { }
             cancellation.ThrowIfCancellationRequested();
-            throw new TimeoutException($"{engineName} exceeded the 15 minute timeout.");
+            throw new TimeoutException("SolidCraft exceeded the 15 minute timeout.");
         }
     }
 

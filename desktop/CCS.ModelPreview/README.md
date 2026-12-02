@@ -4,22 +4,18 @@ A native C#/WPF implementation of the STEP viewing and exchange workflow. The la
 
 ## Windows x64 build
 
-Use Windows with the .NET 8 SDK, Git, rustup, and Visual Studio Build Tools with MSVC and the Windows SDK. Clone CCS from GitHub, then run the following from `desktop/CCS.ModelPreview`:
+Use Windows with the .NET 8 SDK, Git, rustup, and Visual Studio Build Tools with MSVC and the Windows SDK. From `desktop/CCS.ModelPreview` in a CCS Git clone, run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\Build_CCS.ps1
 .\_Build\CCS.exe
 ```
 
-The script initializes the pinned SolidCraft and PdfCraft submodules under `third_party/`, builds both Rust CLIs, and copies them with their notices into the publish folder. Both run locally without their upstream graphical apps. The build downloads dependencies. Keep the entire _Build folder together.
+The script initializes the pinned `third_party/solidcraft` submodule and builds the headless Rust CLI. The published app runs the bundled engine locally and does not require the SolidCraft GUI or a network connection. The build downloads dependencies. Keep the entire _Build folder together.
 
 ## Model review
 
 Open a STEP file. SolidCraft reads its geometry and generates a display OBJ for the WPF viewport. Drag to orbit, use the mouse wheel to zoom, and select Fit, ISO or TOP as needed. Export STEP As reopens the staged original with SolidCraft and writes a STEP through the kernel. The OBJ serves only as the display mesh. Export is withheld if the engine reports diagnostics. The tool does not edit the original input.
-
-## PDF drawing inspection
-
-Use **Check PDF** or `CHECKPDF` to open an inspection report from PdfCraft for a shop-drawing PDF. This reads the document summary and reports CLI diagnostics. Drawing annotations, revision comparison and lifecycle step linkage remain pending.
 
 ## Migration status
 
