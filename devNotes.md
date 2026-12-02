@@ -250,24 +250,24 @@ third_party/                 pinned submodules (not edited here)
 
 ### Phase 5 – 3D model & PDF review
 - ✅ T-050 Add SolidCraft and PdfCraft as shallow pinned submodules (`third_party/`), with licence notes
-- ☐ T-051 Spike `ccs-model`: read a `.stp` with SolidCraft (library or `solidcraft-cli`), return assemblies/parts/bodies as JSON. Write a STEP back out → **Dev 1**
-- ☐ T-052 Spike `ccs-pdf`: open a shop-drawing PDF with PdfCraft, list and add comments/markups, export and import XFDF, **in the web app** (PdfCraft has a web/wasm build: `apps/pdfcraft-web`) → **Dev 2** (web viewer) + **Dev 1** (adapter)
-- ☐ T-053 Process: decide where STEP and PDF review sit in the flow (e.g. 2.b review of the Prelim SD, 3.a comments, 3.a.ii.1 model cross-check) and the folders/evidence they use → **Dev 4**
-- ☐ T-054 Engine API: `modelSummary`, `pdfMarkups`, `addPdfMarkup` (via adapters), with tests → **Dev 1**
-- ☐ T-055 CI job (path filter `third_party/**`, `engine/ccs-model/**`, `engine/ccs-pdf/**`): build the adapters with `submodules: true` → **Dev 4**
+- ☐ T-051 Spike `ccs-model`: read a `.stp` with SolidCraft (library or `solidcraft-cli`), return assemblies/parts/bodies as JSON. Write a STEP back out → **Dev 2 (Model)**
+- ☐ T-052 Spike `ccs-pdf`: open a shop-drawing PDF with PdfCraft, list and add comments/markups, export and import XFDF, **in the web app** (PdfCraft has a web/wasm build: `apps/pdfcraft-web`) → **Dev 3 (PDF)**
+- ☐ T-053 Process: decide where STEP and PDF review sit in the flow (e.g. 2.b review of the Prelim SD, 3.a comments, 3.a.ii.1 model cross-check) and the folders/evidence they use → **Dev 1 (Platform)** with Dev 2 + Dev 3
+- ☐ T-054 Engine API, one service module per slice: `model.*` methods → **Dev 2**, `pdf.*` methods → **Dev 3**, each with tests
+- ☐ T-055 CI job (path filter `third_party/**`, `engine/ccs-model/**`, `engine/ccs-pdf/**`): build the adapters with `submodules: true` → **Dev 1 (Platform)**
 
 ### Phase 6 – Roles split & links (D-9)
 - ✅ T-060 Web deep links `#/run/<id>`, `#/process`, `#/registry` (browser back/forward work) + *Open model in CCS Model* button (`ccs-model://`) → Claude, branch `claude/web-ai-links`
 - ⏳ T-061 Desktop → **CCS Model**: drop the duplicated workflow UI, keep phase picker + model files (`00_Model`, `listModelFiles`) → GPT, main checkout
-- ☐ T-062 CCS Model: register `ccs-model:` URL scheme per user, single instance, handle `open?run=&folder=&file=`; *Open in web* button with `webUrl` setting → **Dev 3**
-- ☐ T-063 CCS Model: complete model steps (e.g. `detailed:c4`) from the desktop through the engine → **Dev 3** + **Dev 1**
+- ☐ T-062 CCS Model: register `ccs-model:` URL scheme per user, single instance, handle `open?run=&folder=&file=`; *Open in web* button with `webUrl` setting → **Dev 2 (Model)**
+- ☐ T-063 CCS Model: complete model steps (e.g. `detailed:c4`) from the desktop through the engine → **Dev 2 (Model)**
 
 ### Phase 7 – AI copilot (web)
-- ☐ T-070 Spike: `github-copilot-sdk` inside `ccs-server`, one chat session per user, streaming to the browser (SSE) → **Dev 4**
-- ☐ T-071 CCS tools for Copilot (read-only + *propose*). Disable built-in fs/shell/git/web tools. Tests that tools cannot write → **Dev 1** + **Dev 4**
-- ☐ T-072 GitHub sign-in (OAuth app) → per-user Copilot token + user name for the history (shared with W-1) → **Dev 2**
-- ☐ T-073 Copilot panel in the web UI: chat, cited CCS data, *apply* buttons for proposals → **Dev 2**
-- ☐ T-074 Prompt + eval set: 20 real questions with expected answers, run on every change of tools/prompts → **Dev 4**
+- ☐ T-070 Spike: `github-copilot-sdk` inside `ccs-server`, one chat session per user, streaming to the browser (SSE) → **Dev 4 (AI)**
+- ☐ T-071 CCS tools for Copilot (read-only + *propose*). Disable built-in fs/shell/git/web tools. Tests that tools cannot write → **Dev 4 (AI)**, reviewed by Dev 1
+- ☐ T-072 GitHub sign-in (OAuth app) → per-user Copilot token + user name for the history (shared with W-1) → **Dev 1 (Platform)**
+- ☐ T-073 Copilot panel in the web UI: chat, cited CCS data, *apply* buttons for proposals → **Dev 4 (AI)**
+- ☐ T-074 Prompt + eval set: 20 real questions with expected answers, run on every change of tools/prompts → **Dev 4 (AI)**
 
 ### Phase 8 – Polish / next
 - ☐ T-030 Manual WPF checklist on Windows: first-run picker, create phase, OEM track, conflict message, open folder → **Dev 3 / D-1**
@@ -303,71 +303,84 @@ Change checklist (every PR):
 
 ## 6. Team & work split (4 people)
 
-**Principle: split along the architecture and the app roles (D-9).** Each person owns separate folders, so parallel work rarely conflicts. Shared contracts have one owner each:
-- **API contract** (`Service::call` methods, `docs/api.md`): **Dev 1**
-- **Process contract** (`process/*.json`): **Dev 4**
-- **Link contract** web ↔ desktop (FR-015): **Dev 2** (web side) + **Dev 3** (desktop side), changed only together
+### 6.0 Why this split
+The first split was by **layer** (engine / web / desktop / process). Every feature then needed 2–3 people, for example Dev 1 for the Rust adapter, Dev 2 for the web UI and Dev 4 for the process. Everyone waited on Dev 1, and everyone edited `service.rs` and `web/app.js`.
 
-| Role | Owns (folders) | Mission | Reviews PRs of |
-|---|---|---|---|
-| **Dev 1 – Engine** (Rust) | `engine/ccs-engine`, `ccs-ffi`, `ccs-docs`, adapters `ccs-model` (SolidCraft) and `ccs-pdf` (PdfCraft) | Rules, storage on the share, API, both third-party adapters | Dev 3 (FFI + model), Dev 4 (process) |
-| **Dev 2 – Web: projects & PDF review** (Rust + JS) | `engine/ccs-server`, `web/`, `deploy/` | Project management UI, sign-in, PDF review/markup UI, web side of the links | Dev 4 (AI UI) |
-| **Dev 3 – Desktop: CCS Model** (C#/WPF) | `desktop/` | 3D model work with SolidCraft, desktop side of the links, installer | Dev 1 (adapter use) |
-| **Dev 4 – Process, AI & QA** | `process/`, `docs/`, `devNotes.md`, `.github/`, Copilot tools/prompts/evals | Real folder tree and forms, Copilot integration, acceptance tests, releases | Dev 2 (web), Dev 1 (spec vs. engine) |
+The split is now by **feature slice** (D-11). The product has four parts, and each person owns one **end to end**: Rust adapter, API methods, UI, tests and docs for that part. One person delivers a feature alone, and handoffs happen only at the published contracts.
 
-Review pairs: **1 ↔ 3** (engine/FFI ↔ desktop model) and **2 ↔ 4** (web features ↔ process & AI).
+| Slice | Owner | Delivers to users | Owns (folders / files) | Skills |
+|---|---|---|---|---|
+| **Platform & Projects** | **Dev 1** | Phases and steps, sign-in, released IDs, deep links (web side), the folder tree on the share, releases | `engine/ccs-engine` (core), `ccs-ffi`, `ccs-docs`, `ccs-server` (core), `web/` shell + projects pages, `process/`, `deploy/`, `.github/` | Rust, JS, ops |
+| **3D Model** | **Dev 2** | CCS Model desktop app: open the STEP files of a phase, view, check, export, complete model steps | `engine/ccs-model` (SolidCraft adapter), `service/model.rs`, `desktop/` | Rust, C#/WPF, 3D |
+| **PDF Review** | **Dev 3** | Review and markup of shop drawings in the browser, markups stored on the share | `engine/ccs-pdf` (PdfCraft adapter), `service/pdf.rs`, `web/review/` | Rust, JS, PDF |
+| **AI Copilot** | **Dev 4** | Copilot chat panel in the web app: answers from CCS data, drafts, proposals | `engine/ccs-ai` (Copilot SDK + CCS tools), `service/ai.rs`, `web/ai/`, prompts + eval set | Rust, JS, LLM/prompting |
 
-### 6.1 Sprint 1 (2 weeks) – backlog per person
+**Contracts between slices.** Only these are shared, and each has one owner:
+- Core API + `lifecycle.json` + folder layout: **Dev 1**. Slices read them and request changes by PR or issue.
+- Link contract web ↔ CCS Model (FR-015): **Dev 1** (web side) and **Dev 2** (desktop side). Changed only together.
+- Markup data (XFDF next to the PDF, FR-017): **Dev 3**. The AI reads it.
+- Copilot tool list (FR-016): **Dev 4**. Any tool that writes needs Dev 1's review.
 
-Days 1–2 unblock everyone: Dev 1 publishes the API doc, Dev 4 brings the real folder tree, and Dev 2 + Dev 3 agree the link contract.
+**Pairing.** **Dev 1 ↔ Dev 4** (AI needs sign-in and core data, Dev 1 reviews every write tool) and **Dev 2 ↔ Dev 3** (both wrap a Rust third-party engine, so they share adapter patterns, CI with submodules and upstream bumps). Each pair reviews the other's PRs, so nobody is a single point of failure.
 
-**Dev 1 – Engine**
-- ☐ E-1 (day 1) `docs/api.md`: every method, args, response and error kind, with JSON examples, checked by a test.
-- ☐ E-2 Apply the real `folder_layout.json` (P-1). Run the store tests on the real SMB share/NAS: lock, rename, stale lock (T-031, R-2).
-- ☐ E-3 `lifecycle.json` schema migration (`schema` field), with fixture files.
-- ☐ E-4 `listRuns` benchmark on 1,000 phases. Optional index if > 2 s (T-041).
-- ☐ E-5 `ccs-model` spike (T-051): read STEP with SolidCraft → assemblies/parts JSON, write STEP. Expose through `ccs_engine.dll` for CCS Model.
-- ☐ E-6 `ccs-pdf` adapter (T-052): PDF page info, markups ↔ XFDF on the share (FR-017).
+**AI agents.** GPT and Claude each pick up tasks inside one slice at a time, on that slice's branch, and the slice owner reviews.
 
-**Dev 2 – Web: projects & PDF review**
-- ☐ W-1 Sign-in (T-040 + T-072): GitHub OAuth app. One login gives the user name for the history and the user's Copilot token. Write an ADR.
-- ☐ W-2 `ccs-server.exe` as a Windows service + deploy guide.
-- ☐ W-3 Phases UI: search/filter (PRJ, ES, stage, TBD), auto-refresh every 30 s.
-- ☐ W-4 PDF review page (T-052): open a phase's PDFs, PdfCraft viewer in the browser, markups saved via `ccs-pdf`.
-- ☐ W-5 Playwright end-to-end test in CI (create → OEM track → release → deep links).
+### 6.1 Day 1–2: remove the bottlenecks (Dev 1, before anything else)
+- ☐ X-1 Split `service.rs` into `service/core.rs` (Dev 1) + `service/model.rs`, `service/pdf.rs`, `service/ai.rs`. Each module registers its own methods (`model.*`, `pdf.*`, `ai.*`), so slices never edit the same file.
+- ☐ X-2 Split `web/app.js` into `web/shell.js` (router, nav, API client) + `web/projects/`, `web/review/`, `web/ai/`. The shell loads each slice's page module.
+- ☐ X-3 `docs/api.md` for the core methods, checked by a test (was E-1).
+- ☐ X-4 `CODEOWNERS` from the table above (needs the 4 GitHub usernames), and branch protection: CI green + 1 review.
+- ☐ X-5 CI job for the adapters with submodules, path-filtered (T-055).
 
-**Dev 3 – Desktop: CCS Model**
-- ☐ D-1 Finish the CCS Model shell with GPT's T-061 work. Run it on Windows.
-- ☐ D-2 Link contract, desktop side (T-062): `ccs-model:` scheme, single instance, *Open in web*.
-- ☐ D-3 3D viewer spike with E-5: show the STEP model of a phase (SolidCraft mesh/exchange data → WPF viewport, or host SolidCraft's own viewer).
-- ☐ D-4 Model steps from the desktop (T-063): e.g. *3.a.ii.1 Cross-check* with the check result attached.
-- ☐ D-5 Packaging and update for CCS Model (T-042).
+### 6.2 Sprint 1 (2 weeks) – one walking skeleton per slice
+Sprint goal: **at the demo, each slice shows a thin feature working end to end on the real share.**
 
-**Dev 4 – Process, AI & QA**
-- ☐ P-1 (day 1) Real folder tree of the share → `process/folder_layout.json` (incl. the model folder and PDF folders).
-- ☐ P-2 Review the step forms with detailers. Mark which steps need *PDF review* and which need *model work* (T-053).
-- ☐ A-1 Copilot spike (T-070): `github-copilot-sdk` in `ccs-server`, with CCS read tools only (T-071, with Dev 1).
-- ☐ A-2 Prompt + eval set (T-074). Confirm with management that project data may go to Copilot (R-8).
-- ☐ P-3 Acceptance tests with 2–3 real users. P-4 Releases (tags → zips, changelog, 1-page guide).
+**Dev 1 – Platform & Projects**
+- ☐ X-1…X-5 above
+- ☐ P-1 Real folder tree of the share → `process/folder_layout.json` (incl. model and PDF folders). Run the store tests on the real NAS (T-031, R-2)
+- ☐ P-2 GitHub sign-in (T-040 + T-072): user name in the history, and the per-user token that Dev 4 needs
+- ☐ P-3 Phases page: search/filter, auto-refresh. `ccs-server` as a Windows service
+- ☐ P-4 T-053 with Dev 2 + Dev 3: which steps link to a PDF review or to model work (`step_forms.json`)
+- **Demo:** sign in, find a phase, deep link to it, release v0.2 zips
 
-### 6.2 Dependencies
+**Dev 2 – 3D Model**
+- ☐ M-1 Finish the CCS Model shell (GPT's T-061): phase picker + model files
+- ☐ M-2 `ccs-model` spike (T-051): read STEP with SolidCraft → assemblies/parts JSON, expose `model.summary` via `ccs_engine.dll`
+- ☐ M-3 3D view in WPF (SolidCraft mesh data → viewport, or host SolidCraft's viewer). Decide by the end of week 1 and record it as an ADR
+- ☐ M-4 Links, desktop side (T-062): `ccs-model:` scheme, single instance, *Open in web*
+- **Demo:** *Open model in CCS Model* on the web, then the model opens with its part list. Complete *3.a.ii.1 Cross-check*, then the step shows done in the web app
+
+**Dev 3 – PDF Review**
+- ☐ R-1 `ccs-pdf` spike (T-052): page count/text, markups ↔ XFDF on the share with lock + rev (FR-017)
+- ☐ R-2 Review page `#/run/<id>/review/<file>`: PdfCraft web viewer, add/edit comment, cloud, arrow, text
+- ☐ R-3 Step integration: steps that need review (2.b, 3.a) show *Review PDF* and the open-markup count
+- **Demo:** open the Prelim SD of a phase, add 2 markups, a colleague sees them after a refresh
+
+**Dev 4 – AI Copilot**
+- ☐ A-1 `ccs-ai` spike (T-070): Copilot SDK in `ccs-server`, one session per user, streaming (SSE). Use a dev token until P-2 lands
+- ☐ A-2 CCS tools (T-071): read-only `listRuns`, `getRun`, `getRegistry`, process. Built-in fs/shell/git/web tools off. Test that no tool can write
+- ☐ A-3 Chat panel `web/ai/` (T-073) with links to the phases it cites
+- ☐ A-4 Eval set (T-074): 20 real questions from the team, run in CI. Data approval for Copilot (R-8)
+- **Demo:** ask "which phases are blocked and why?" and get a correct answer with links
+
+### 6.3 Dependencies (few, by design)
 ```text
-E-1 api.md ──────────────┬─▶ W-3/W-4 (web) ───────┐
-                         └─▶ D-1/D-4 (CCS Model) ─┤
-P-1 real folder tree ─▶ E-2 real share ───────────┼─▶ P-3 user acceptance ─▶ P-4 release v0.2
-E-5 ccs-model ─▶ D-3 3D viewer ─▶ D-4 model steps ┤
-E-6 ccs-pdf ─▶ W-4 PDF review ────────────────────┤
-W-1 sign-in ─▶ A-1 Copilot ─▶ T-073 copilot panel ┘
-W-x link (web side) ⇄ D-2 link (desktop side): change together (FR-015)
+X-1/X-2 split files (Dev 1, day 1-2) ─▶ every slice works in its own files
+P-1 real folder tree ─▶ M-1 model folder, R-1 PDF folders
+P-2 sign-in ─────────▶ A-1 per-user Copilot (dev token until then)
+M-2 ccs-model ─▶ M-3 3D view ─▶ demo
+R-1 ccs-pdf ───▶ R-2 review page ─▶ R-3 step links
+R-1 XFDF format ─▶ A-2 (week 2: AI can read markups)
+link contract: Dev 1 (web) ⇄ Dev 2 (desktop)
 ```
 
-### 6.3 Working agreement
-- Branch per task: `e-5-ccs-model`, `w-4-pdf-review`, `d-2-links`, `a-1-copilot`. Small PRs into `main`. CI must be green, plus 1 review from the pair partner.
-- **AI agents work like team members:** each agent (GPT, Claude) works on its own branch or worktree, never in a checkout another agent is using, and merges through PRs.
-- A PR that changes behaviour updates sections 2–4 of this file and adds one line under **Changelog › Unreleased**, tagged with its task id. This file is append-only, so merges stay trivial.
-- Only Dev 1 edits `METHODS` / `service.rs`, and only Dev 4 edits `process/*.json`. Others request changes.
-- **No duplicate features across web and desktop** (D-9). If both need something, it goes in the engine and each app shows it in its own way.
-- 15-minute sync twice a week, focused on contract changes and blockers.
+### 6.4 Working agreement
+- Branch per task, named after the slice: `platform/p-2-sign-in`, `model/m-2-ccs-model`, `review/r-2-viewer`, `ai/a-1-copilot`. Small PRs into `main`. CI green + 1 review (from the pair partner, or the contract owner if a contract changes).
+- **AI agents** (GPT, Claude) work on their own branch/worktree, never in a checkout someone else is using, and merge through PRs.
+- **Stay in your slice's files.** To change a contract, open a small PR to its owner first.
+- **No duplicate features across web and desktop** (D-9). Shared logic goes in the engine.
+- Every behaviour change updates sections 2–4 and adds one line under **Changelog › Unreleased**, tagged with the task id.
+- 15-minute sync twice a week: contract changes, blockers, demo readiness. Sprint demo every 2 weeks.
 
 ---
 
@@ -380,16 +393,18 @@ W-x link (web side) ⇄ D-2 link (desktop side): change together (FR-015)
 | D-4 | 2026-12-02 | Mermaid rendered client-side (browser / WebView2) from engine-generated text | Same diagrams as the docs. No graph layout code to maintain |
 | D-5 | 2026-12-02 | Optimistic `rev` check + per-project lock file | Works on SMB without a server. Prevents lost updates |
 | D-6 | 2026-12-02 | Node.js prototype removed | Superseded by the Rust engine (D-1). Its tests were ported 1:1 |
+| D-11 | 2026-12-02 | Team split by **feature slice** (Platform & Projects / 3D Model / PDF Review / AI Copilot), each owned end to end; service and web split into per-slice modules | Removes the Dev 1 bottleneck and the shared hot files. One person can deliver a feature alone. Pairs 1↔4 and 2↔3 share real work, not just reviews. Supersedes D-7 |
 | D-9 | 2026-12-02 | **Split app roles instead of parity**: web = project management + AI + PDF review; desktop (CCS Model, WPF) = 3D model work. Linked by shared phase data and deep links (FR-015). Supersedes the parity rule in the earlier team split and principle 1's "same features" reading | User decision. Each tool goes where it works best (browser for collaboration/review, desktop GPU app for 3D). Half the UI work |
 | D-10 | 2026-12-02 | AI = **GitHub Copilot SDK** inside `ccs-server`, CCS data only through custom read/propose tools, built-in tools off, per-user GitHub sign-in | User choice (Copilot premium). The SDK provides the agent loop, streaming and tools and has a Rust crate. Per-user auth bills each user's premium requests and keeps an audit trail |
 | D-8 | 2026-12-02 | SolidCraft (3D/STEP) and PdfCraft (PDF review/markup) as shallow submodules pinned to a commit. CCS reaches them only through adapter crates `ccs-model` / `ccs-pdf`. `ccs-engine` never links them | Both are Rust and MIT/Apache, so they fit the engine. Submodules keep the upstream link without copying ~900 MB. Adapters keep the core engine small and isolate upstream API churn. Fork into the org later if CCS needs changes |
-| D-7 | 2026-12-02 | Team split by architecture boundary (engine / web / desktop / process+QA) with single owners for the API and process contracts | Parallel work with few merge conflicts. Clear owner for every shared interface |
+| D-7 | 2026-12-02 | ~~Superseded by D-11.~~ Team split by architecture boundary (engine / web / desktop / process+QA) with single owners for the API and process contracts | Parallel work with few merge conflicts. Clear owner for every shared interface |
 
 ---
 
 ## 8. Changelog
 
 ### Unreleased
+- [D-11] Team split redone by feature slice: Dev 1 Platform & Projects, Dev 2 3D Model, Dev 3 PDF Review, Dev 4 AI Copilot. Each owns adapter + API module + UI + tests. Day-1 tasks X-1…X-5 remove the shared hot files (`service.rs`, `web/app.js`). One end-to-end demo per slice in sprint 1. Task owners in phases 5–7 updated.
 - [D-9] App roles split: web = project management + AI copilot + PDF review; desktop = CCS Model (3D). Linked via shared data and deep links. Spec: principle 2, US-11…US-14, FR-015…FR-017, risks R-8…R-10, phases 6–7, team split rewritten (no parity, review pairs 1↔3 and 2↔4).
 - [T-060] Web deep links (`#/run/<id>`, `#/process`, `#/registry`, browser back/forward) and an *Open model in CCS Model* button (`ccs-model://open?run=…&folder=…`).
 - [T-050] Added submodules `third_party/solidcraft` (tangency-labs/solidcraft @ `6d4810c`) and `third_party/pdfcraft` (storytold/pdfcraft @ `07e39ad`), plus `third_party/README.md` (roles, licences, brand restriction, update procedure). Added D-8, R-5…R-7 and Phase 5 tasks T-051…T-055.
