@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
+using System.Windows.Threading;
 using Microsoft.Win32;
 using CCS.ThreeD;
 using CCS.Model;
@@ -30,6 +31,8 @@ public partial class MainWindow : Window
     private Rect3D bounds = Rect3D.Empty;
     private Point? dragStart;
     private MouseButton dragButton;
+    private Point? windowAnchor;
+    private DispatcherTimer? viewAnimation;
     private Vector3D pan;
     private double yaw = Math.PI / 4;
     private double pitch = Math.Atan(1 / Math.Sqrt(2));
@@ -40,6 +43,7 @@ public partial class MainWindow : Window
         Canvas.SizeChanged += (_, _) => UpdateCamera();
         Loaded += (_, _) => Fit();
         ViewCube.ViewRequested += (_, direction) => SetView(direction);
+        ViewCube.OrbitRequested += (_, delta) => OrbitBy(delta);
     }
 
     private void OpenProjectWeb(object sender, RoutedEventArgs e)
@@ -445,6 +449,7 @@ public partial class MainWindow : Window
             return;
         }
         if (!CanDiscard()) { e.Cancel = true; return; }
+        viewAnimation?.Stop();
         projectServer?.Dispose();
         DeleteTemp(modelFolder);
     }
@@ -512,16 +517,47 @@ public partial class MainWindow : Window
 
     private void ToggleGrid(object sender, RoutedEventArgs e) => UpdateCamera();
 
+    private void HomeView(object sender, RoutedEventArgs e)
+    {
+        Fit();
+        IsoView(sender, e);
+    }
+
     private void SetView(string name, double azimuth, double elevation)
     {
-        yaw = azimuth;
-        pitch = elevation;
-        ViewMenu.Header = "Model Views · " + name;
-        Fit();
+        viewAnimation?.Stop();
+        ViewMenu.Header = $"[{name} ▾]";
+        var initialYaw = yaw;
+        var initialPitch = pitch;
+        var deltaYaw = Math.IEEERemainder(azimuth - yaw, 2 * Math.PI);
+        if (Math.Abs(deltaYaw) < 1e-6 && Math.Abs(elevation - pitch) < 1e-6) return;
+        var clock = Stopwatch.StartNew();
+        var timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
+        viewAnimation = timer;
+        timer.Tick += (_, _) =>
+        {
+            var t = Math.Min(1, clock.Elapsed.TotalMilliseconds / 220);
+            var amount = t * t * (3 - 2 * t);
+            yaw = initialYaw + deltaYaw * amount;
+            pitch = initialPitch + (elevation - initialPitch) * amount;
+            UpdateCamera();
+            if (t >= 1) timer.Stop();
+        };
+        timer.Start();
+    }
+
+    private void OrbitBy(Vector delta)
+    {
+        viewAnimation?.Stop();
+        yaw -= delta.X * 0.01;
+        pitch = Math.Clamp(pitch + delta.Y * 0.01, -Math.PI / 2, Math.PI / 2);
+        ViewMenu.Header = "[3D ▾]";
+        UpdateCamera();
     }
 
     private void Fit()
     {
+        viewAnimation?.Stop();
         pan = default;
         var diagonal = bounds.IsEmpty ? 850 : new Vector3D(bounds.SizeX, bounds.SizeY, bounds.SizeZ).Length;
         Camera.Width = Math.Max(1, diagonal * 1.18 * Math.Max(1, Canvas.ActualWidth / Math.Max(1, Canvas.ActualHeight)));
@@ -553,62 +589,93 @@ public partial class MainWindow : Window
 
     private void StartDrag(object sender, MouseButtonEventArgs e)
     {
-        if (e.Source != DrawingArea || e.ChangedButton is not (MouseButton.Left or MouseButton.Middle)) return;
-        if (e.ChangedButton == MouseButton.Left && (operation != null || scene.Count == 0)) return;
+        if (e.ChangedButton is not (MouseButton.Left or MouseButton.Middle)) return;
+        if (e.ChangedButton == MouseButton.Left && operation != null) return;
+        InputSurface.Focus();
+        viewAnimation?.Stop();
+        var position = e.GetPosition(InputSurface);
+        if (e.ChangedButton == MouseButton.Left && windowAnchor is { } anchor)
+        {
+            ClearSelectionWindow();
+            SelectAt(anchor, position, RemoveFromSelection());
+            e.Handled = true;
+            return;
+        }
         if (e.ChangedButton == MouseButton.Middle && e.ClickCount == 2)
         {
             Fit();
             e.Handled = true;
             return;
         }
-        if (dragStart != null || !DrawingArea.CaptureMouse()) return;
-        dragStart = e.GetPosition(DrawingArea);
+        if (dragStart != null || !InputSurface.CaptureMouse()) return;
+        dragStart = position;
         dragButton = e.ChangedButton;
         e.Handled = true;
     }
 
     private void Drag(object sender, MouseEventArgs e)
     {
-        if (dragStart is not Point start) return;
-        var position = e.GetPosition(DrawingArea);
+        var position = e.GetPosition(InputSurface);
+        if (dragStart is not Point start)
+        {
+            if (windowAnchor is { } anchor) DrawSelectionBox(anchor, position);
+            return;
+        }
         if (dragButton == MouseButton.Left)
         {
             DrawSelectionBox(start, position);
             return;
         }
         var delta = position - start;
-        if (dragButton == MouseButton.Middle && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
+        dragStart = position;
+        if (!RemoveFromSelection())
         {
             var up = Camera.UpDirection;
             var right = Vector3D.CrossProduct(Camera.LookDirection, up);
-            var worldPerPixel = Camera.Width / Math.Max(1, DrawingArea.ActualWidth);
+            var worldPerPixel = Camera.Width / Math.Max(1, InputSurface.ActualWidth);
             pan += (-delta.X * right + delta.Y * up) * worldPerPixel;
+            UpdateCamera();
         }
-        else
-        {
-            yaw -= delta.X * 0.01;
-            pitch = Math.Clamp(pitch + delta.Y * 0.01, -Math.PI / 2, Math.PI / 2);
-            ViewMenu.Header = "Model Views · 3D";
-        }
-        dragStart = position;
-        UpdateCamera();
+        else OrbitBy(delta);
     }
 
     private void EndDrag(object sender, MouseButtonEventArgs e)
     {
         if (dragStart is not Point start || e.ChangedButton != dragButton) return;
-        var end = e.GetPosition(DrawingArea);
-        DrawingArea.ReleaseMouseCapture();
-        if (dragButton == MouseButton.Left)
-            SelectAt(start, end, (Keyboard.Modifiers & ModifierKeys.Shift) != 0);
+        var end = e.GetPosition(InputSurface);
+        InputSurface.ReleaseMouseCapture();
+        if (e.ChangedButton == MouseButton.Left)
+        {
+            if ((end - start).Length >= SelectionDragThreshold)
+            {
+                SelectAt(start, end, RemoveFromSelection());
+            }
+            else if (HitObject(end) is { } hit)
+            {
+                ApplySelection([hit], RemoveFromSelection());
+            }
+            else
+            {
+                windowAnchor = end;
+                SetStatus("Select the opposite corner of the selection window.");
+            }
+        }
         e.Handled = true;
     }
 
     private void LostDrag(object sender, MouseEventArgs e)
     {
         dragStart = null;
+        if (windowAnchor == null) SelectionBox.Visibility = Visibility.Collapsed;
+    }
+
+    private void ClearSelectionWindow()
+    {
+        windowAnchor = null;
         SelectionBox.Visibility = Visibility.Collapsed;
     }
+
+    private static bool RemoveFromSelection() => (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
 
     private static string Format(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
     public sealed record ModelProperty(string Name, string Value);

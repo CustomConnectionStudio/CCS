@@ -86,6 +86,9 @@ jobs:
         shell: pwsh
         run: .\Build_CCS.ps1 -Component ProjectDesktop
 
+      - name: Test viewport selection
+        run: dotnet test desktop/CCS.Viewport.Tests/CCS.Viewport.Tests.csproj -c Release
+
       - name: Build WPF model workspace
         run: dotnet build desktop/CCS.ModelPreview/src/CCS.Main.csproj -c Release -r win-x64
 

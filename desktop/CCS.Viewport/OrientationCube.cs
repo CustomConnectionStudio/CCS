@@ -29,8 +29,11 @@ public sealed class OrientationCube : FrameworkElement
     private Vector3D right = new(0, 1, 0);
     private Vector3D up = new(0, 0, 1);
     private Vector3D? hovered;
+    private Point? pressStart;
+    private Point? dragPosition;
 
     public event EventHandler<Vector3D>? ViewRequested;
+    public event EventHandler<Vector>? OrbitRequested;
 
     public void SetOrientation(Vector3D camera, Vector3D horizontal, Vector3D vertical)
     {
@@ -90,7 +93,21 @@ public sealed class OrientationCube : FrameworkElement
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        var direction = Hit(e.GetPosition(this));
+        var position = e.GetPosition(this);
+        if (pressStart is { } start)
+        {
+            if (dragPosition.HasValue || (position - start).Length >= 4)
+            {
+                var delta = position - (dragPosition ?? start);
+                dragPosition = position;
+                Cursor = Cursors.SizeAll;
+                OrbitRequested?.Invoke(this, delta);
+            }
+            e.Handled = true;
+            return;
+        }
+
+        var direction = Hit(position);
         if (hovered == direction) return;
         hovered = direction;
         Cursor = direction.HasValue ? Cursors.Hand : Cursors.Arrow;
@@ -107,9 +124,29 @@ public sealed class OrientationCube : FrameworkElement
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonDown(e);
-        if (Hit(e.GetPosition(this)) is not { } direction) return;
+        var position = e.GetPosition(this);
+        if (Hit(position) == null || !CaptureMouse()) return;
+        pressStart = position;
+        dragPosition = null;
         e.Handled = true;
-        ViewRequested?.Invoke(this, direction);
+    }
+
+    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+    {
+        base.OnMouseLeftButtonUp(e);
+        if (pressStart == null) return;
+        var direction = dragPosition == null ? Hit(e.GetPosition(this)) : null;
+        ReleaseMouseCapture();
+        if (direction is { } view) ViewRequested?.Invoke(this, view);
+        e.Handled = true;
+    }
+
+    protected override void OnLostMouseCapture(MouseEventArgs e)
+    {
+        base.OnLostMouseCapture(e);
+        pressStart = null;
+        dragPosition = null;
+        Cursor = Cursors.Arrow;
     }
 
     private Point Project(Vector3D world)

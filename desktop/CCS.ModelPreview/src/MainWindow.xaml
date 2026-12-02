@@ -34,23 +34,34 @@
     <Grid>
       <Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="380"/><ColumnDefinition Width="5"/><ColumnDefinition Width="290" MinWidth="200"/></Grid.ColumnDefinitions>
       <Border Margin="4" BorderBrush="#35424F" BorderThickness="1" Background="#212830">
-        <Grid ClipToBounds="True" Background="Transparent" MouseWheel="Zoom"
-              MouseDown="StartDrag" MouseMove="Drag" MouseUp="EndDrag" LostMouseCapture="LostDrag"
-              x:Name="DrawingArea">
+        <Grid ClipToBounds="True" x:Name="DrawingArea">
           <cadview:CadCanvasGrid x:Name="CanvasGrid" IsHitTestVisible="False" ClipToBounds="True"/>
-        <Viewport3D x:Name="Canvas" ClipToBounds="True" IsHitTestVisible="False">
+        <Viewport3D x:Name="Canvas" ClipToBounds="True">
           <Viewport3D.Camera><OrthographicCamera x:Name="Camera" Width="100"/></Viewport3D.Camera>
           <ModelVisual3D><ModelVisual3D.Content>
             <Model3DGroup><AmbientLight Color="#858585"/><DirectionalLight Color="White" Direction="-1,2,-3"/></Model3DGroup>
           </ModelVisual3D.Content></ModelVisual3D>
           <ModelVisual3D x:Name="ModelVisual"/>
         </Viewport3D>
+          <Border x:Name="InputSurface" Background="Transparent" Cursor="Cross" Focusable="True"
+                  FocusVisualStyle="{x:Null}" MouseWheel="Zoom" MouseDown="StartDrag" MouseMove="Drag"
+                  MouseUp="EndDrag" LostMouseCapture="LostDrag"/>
           <Rectangle x:Name="SelectionBox" HorizontalAlignment="Left" VerticalAlignment="Top"
                      IsHitTestVisible="False" Visibility="Collapsed" StrokeThickness="1"/>
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top"
-                      Margin="10,8" Background="#212830">
-            <Menu Background="Transparent" Foreground="#FFBE58">
-              <MenuItem x:Name="ViewMenu" Header="Model Views · ISO">
+          <Border HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Margin="8,7" Padding="2" Background="#26323D"
+                  BorderBrush="#526473" BorderThickness="1" CornerRadius="3">
+            <Menu Background="Transparent">
+              <Menu.Resources>
+                <Style x:Key="ViewportMenu" TargetType="MenuItem">
+                  <Setter Property="Foreground" Value="#FFC978"/>
+                  <Setter Property="FontFamily" Value="Segoe UI"/>
+                  <Setter Property="FontSize" Value="12"/>
+                  <Setter Property="Padding" Value="7,3"/>
+                </Style>
+              </Menu.Resources>
+              <MenuItem x:Name="ViewMenu" Style="{StaticResource ViewportMenu}"
+                        Header="[ISO ▾]" AutomationProperties.Name="Model Views" ToolTip="Model Views">
                 <MenuItem Header="ISO" Click="IsoView"/>
                 <MenuItem Header="TOP" Click="TopView"/>
                 <MenuItem Header="BOTTOM" Click="BottomView"/>
@@ -72,19 +83,20 @@
                 <MenuItem Header="Fit" Click="FitView"/>
                 <MenuItem x:Name="GridToggle" Header="Grid" IsCheckable="True" IsChecked="True" Click="ToggleGrid"/>
               </MenuItem>
-              <MenuItem x:Name="VisualStyleMenu" Header="Visual Style · Shaded">
+              <MenuItem x:Name="VisualStyleMenu" Style="{StaticResource ViewportMenu}"
+                        Header="[Shaded ▾]" AutomationProperties.Name="Visual Style" ToolTip="Visual Style">
                 <MenuItem Header="Shaded" Click="ChangeVisualStyle"/>
                 <MenuItem Header="Grayscale" Click="ChangeVisualStyle"/>
                 <MenuItem Header="X-Ray" Click="ChangeVisualStyle"/>
               </MenuItem>
             </Menu>
-          </StackPanel>
+          </Border>
           <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,10,0">
-            <Button Content="Home" Click="IsoView" HorizontalAlignment="Right" Padding="7,2"
+            <Button Content="Home" Click="HomeView" HorizontalAlignment="Right" Padding="7,2"
                     ToolTip="Return to the isometric view"/>
             <cadview:OrientationCube x:Name="ViewCube" Width="110" Height="110"
                                      AutomationProperties.Name="3D orientation cube"
-                                     ToolTip="Select a cube face, edge or corner"/>
+                                     ToolTip="Click a face, edge or corner to rotate. Drag to orbit."/>
           </StackPanel>
         </Grid>
       </Border>
