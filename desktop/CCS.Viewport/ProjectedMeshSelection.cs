@@ -43,6 +43,24 @@ public sealed class ProjectedMeshSelection
         return false;
     }
 
+    public bool Matches(MeshGeometry3D mesh, ViewportLasso lasso)
+    {
+        var bounds = ProjectBounds(mesh.Bounds);
+        if (bounds.IsEmpty || !lasso.Bounds.IntersectsWith(bounds)) return false;
+        if (lasso.Contains(bounds)) return true;
+
+        var positions = mesh.Positions.Select(Project).ToArray();
+        var indices = mesh.TriangleIndices;
+        if (indices.Count == 0) return false;
+        var window = lasso.Mode == LassoMode.Window;
+        for (int i = 0; i + 2 < indices.Count; i += 3)
+        {
+            bool hit = lasso.Matches(positions[indices[i]], positions[indices[i + 1]], positions[indices[i + 2]]);
+            if (hit != window) return hit;
+        }
+        return window;
+    }
+
     public double? PickDistance(MeshGeometry3D mesh, Point point)
     {
         if (!ProjectBounds(mesh.Bounds).Contains(point)) return null;

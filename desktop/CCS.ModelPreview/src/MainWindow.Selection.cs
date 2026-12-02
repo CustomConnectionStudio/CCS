@@ -13,6 +13,9 @@ public partial class MainWindow
     private sealed record SceneObject(string Name, GeometryModel3D Geometry, LegacyPart? Part = null);
 
     private const double SelectionDragThreshold = 4;
+    private readonly List<Point> lassoPoints = [];
+    private LassoMode? currentLassoMode;
+    private Point lassoEnd;
 
     private enum ModelStyle { Shaded, Grayscale, XRay }
 
@@ -141,6 +144,58 @@ public partial class MainWindow
         SetStatus(selection.Count == 1 ? $"Selected {one!.Part?.Name ?? one.Name}." : $"{selection.Count} objects selected.");
     }
 
+    private void StartLasso(Point start)
+    {
+        ResetLasso();
+        lassoPoints.Add(start);
+        lassoEnd = start;
+    }
+
+    private void UpdateLasso(Point start, Point end)
+    {
+        if (currentLassoMode == null)
+        {
+            if ((end - start).Length < SelectionDragThreshold) return;
+            currentLassoMode = end.X < start.X ? LassoMode.Crossing : LassoMode.Window;
+            SetStatus($"{currentLassoMode} lasso · Space changes mode.");
+        }
+
+        if ((end - lassoPoints[^1]).Length >= 3) lassoPoints.Add(end);
+        lassoEnd = end;
+        PaintLasso();
+    }
+
+    private void PaintLasso()
+    {
+        if (currentLassoMode is not { } mode) return;
+        var region = new ViewportLasso(lassoPoints.Append(lassoEnd), mode);
+        LassoOutline.Data = region.Outline;
+        LassoOutline.Fill = mode switch
+        {
+            LassoMode.Window => WindowFill,
+            LassoMode.Crossing => CrossingFill,
+            _ => null
+        };
+        LassoOutline.Stroke = mode == LassoMode.Window ? WindowBorder : CrossingBorder;
+        LassoOutline.StrokeDashArray = mode == LassoMode.Window ? null : CrossingDash;
+        LassoOutline.Visibility = Visibility.Visible;
+    }
+
+    private void ResetLasso()
+    {
+        currentLassoMode = null;
+        lassoPoints.Clear();
+        LassoOutline.Data = null;
+        LassoOutline.Visibility = Visibility.Collapsed;
+    }
+
+    private void SelectLasso(ViewportLasso region, bool subtract)
+    {
+        var projected = new ProjectedMeshSelection(Camera, Canvas.RenderSize);
+        ApplySelection(scene.Where(entry => entry.Geometry.Geometry is MeshGeometry3D mesh &&
+            projected.Matches(mesh, region)), subtract);
+    }
+
     private void DrawSelectionBox(Point start, Point end)
     {
         if ((end - start).Length < SelectionDragThreshold)
@@ -224,6 +279,19 @@ public partial class MainWindow
 
     private void CancelSelection(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Space && currentLassoMode is { } mode)
+        {
+            currentLassoMode = mode switch
+            {
+                LassoMode.Window => LassoMode.Crossing,
+                LassoMode.Crossing => LassoMode.Fence,
+                _ => LassoMode.Window
+            };
+            PaintLasso();
+            SetStatus($"{currentLassoMode} lasso · Space changes mode.");
+            e.Handled = true;
+            return;
+        }
         if (e.Key != Key.Escape || (selection.Count == 0 && selectedPart == null && dragStart == null && windowAnchor == null)) return;
         if (dragStart != null) InputSurface.ReleaseMouseCapture();
         ClearSelectionWindow();
