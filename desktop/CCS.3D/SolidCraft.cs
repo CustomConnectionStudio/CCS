@@ -2,9 +2,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Text;
 
-namespace CCS;
+namespace CCS.ThreeD;
 
-internal static class SolidCraft
+public static class SolidCraft
 {
     public static async Task<string> ConvertAsync(string input, string output, CancellationToken cancellation)
     {

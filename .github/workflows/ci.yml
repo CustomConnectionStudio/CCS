@@ -55,6 +55,10 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or -not ($projects -match 'CCS.ModelPreview.*CCS[.]Main[.]csproj')) {
             throw 'CCS.sln is missing the Desktop model project.'
           }
+          foreach ($name in 'CCS.Model', 'CCS.3D', 'CCS.Geometry', 'CCS.Viewport') {
+            $pattern = [regex]::Escape("$name.csproj") + '$'
+            if (-not ($projects -match $pattern)) { throw "CCS.sln is missing $name." }
+          }
 
       - name: Check local Windows build scripts
         shell: pwsh

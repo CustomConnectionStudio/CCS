@@ -3,21 +3,20 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text;
-using System.Windows.Media;
-using System.Windows.Media.Media3D;
+using CCS.Geometry;
 
-namespace CCS;
+namespace CCS.Model;
 
-internal sealed class LegacyPart(string name, string kind, string mark, string material, MeshGeometry3D? mesh)
+public sealed class LegacyPart(string name, string kind, string mark, string material, MeshData? mesh)
 {
     public string Name { get; set; } = name;
     public string Kind { get; } = kind;
     public string Mark { get; set; } = mark;
     public string Material { get; set; } = material;
-    public MeshGeometry3D? Mesh { get; } = mesh;
+    public MeshData? Mesh { get; } = mesh;
 }
-internal sealed record LegacyModel(string Name, LegacyPart[] Parts);
-internal sealed record LegacyDocument(byte[] Original, int Active, LegacyModel[] Models)
+public sealed record LegacyModel(string Name, LegacyPart[] Parts);
+public sealed record LegacyDocument(byte[] Original, int Active, LegacyModel[] Models)
 {
     private static ReadOnlySpan<byte> Magic => "CCS-SHA256/1\n"u8;
     private const int Limit = 128_000_000;
@@ -155,23 +154,24 @@ internal sealed record LegacyDocument(byte[] Original, int Active, LegacyModel[]
     private static LegacyPart ReadPart(JsonElement part, ref int total, CancellationToken token)
     {
         var kind = Text(part, "Kind", "Unknown");
-        var mesh = new MeshGeometry3D { Positions = new Point3DCollection(), TriangleIndices = new Int32Collection() };
-        var origin = part.TryGetProperty("Position", out var p) ? Point(p) : new Point3D();
+        var positions = new List<MeshPoint>();
+        var indices = new List<int>();
+        var origin = part.TryGetProperty("Position", out var p) ? Point(p) : new MeshPoint();
         var plane = Text(part, "WorkPlane", "XY");
         double radians = Number(part, "Rotation") * Math.PI / 180;
         double sin = Math.Sin(radians), cos = Math.Cos(radians);
 
-        Point3D World(Point3D point)
+        MeshPoint World(MeshPoint point)
         {
             double x = point.X * cos - point.Y * sin;
             double y = point.X * sin + point.Y * cos;
             var direction = plane switch
             {
-                "XZ" => new Vector3D(x, -point.Z, y),
-                "YZ" => new Vector3D(point.Z, x, y),
-                _ => new Vector3D(x, y, point.Z)
+                "XZ" => new MeshPoint(x, -point.Z, y),
+                "YZ" => new MeshPoint(point.Z, x, y),
+                _ => new MeshPoint(x, y, point.Z)
             };
-            return origin + direction;
+            return new MeshPoint(origin.X + direction.X, origin.Y + direction.Y, origin.Z + direction.Z);
         }
 
         if (plane is "XY" or "XZ" or "YZ" or "")
@@ -186,8 +186,8 @@ internal sealed record LegacyDocument(byte[] Original, int Active, LegacyModel[]
                     token.ThrowIfCancellationRequested();
                     foreach (var name in new[] { "A", "B", "C" })
                     {
-                        mesh.TriangleIndices.Add(mesh.Positions.Count);
-                        mesh.Positions.Add(World(Point(face.GetProperty(name))));
+                        indices.Add(positions.Count);
+                        positions.Add(World(Point(face.GetProperty(name))));
                     }
                 }
             }
@@ -198,12 +198,12 @@ internal sealed record LegacyDocument(byte[] Original, int Active, LegacyModel[]
                 var height = Number(part, "Height");
                 if (length > 0 && width > 0 && height > 0)
                 {
-                    mesh.Positions = new Point3DCollection(new Point3D[]
+                    positions.AddRange(new MeshPoint[]
                     {
                         new(0,0,0), new(length,0,0), new(length,width,0), new(0,width,0),
                         new(0,0,height), new(length,0,height), new(length,width,height), new(0,width,height)
                     }.Select(World));
-                    mesh.TriangleIndices = new Int32Collection(new[]
+                    indices.AddRange(new[]
                     {
                         0,2,1, 0,3,2, 4,5,6, 4,6,7, 0,1,5, 0,5,4,
                         1,2,6, 1,6,5, 2,3,7, 2,7,6, 3,0,4, 3,4,7
@@ -212,11 +212,10 @@ internal sealed record LegacyDocument(byte[] Original, int Active, LegacyModel[]
             }
         }
 
-        total += mesh.TriangleIndices.Count / 3;
+        total += indices.Count / 3;
         if (total > 500_000) throw new InvalidDataException("CCS triangle limit exceeded.");
-        mesh.Freeze();
         return new LegacyPart(Text(part, "Name", kind), kind, Text(part, "Mark", ""), Text(part, "Material", ""),
-            mesh.TriangleIndices.Count > 0 ? mesh : null);
+            indices.Count > 0 ? new MeshData(positions, indices) : null);
     }
 
     private static bool HasItems(JsonElement item, string name) =>
@@ -232,5 +231,5 @@ internal sealed record LegacyDocument(byte[] Original, int Active, LegacyModel[]
             ? value : throw new InvalidDataException($"Invalid CCS coordinate or dimension: {name}.");
     }
 
-    private static Point3D Point(JsonElement point) => new(Number(point, "X"), Number(point, "Y"), Number(point, "Z"));
+    private static MeshPoint Point(JsonElement point) => new(Number(point, "X"), Number(point, "Y"), Number(point, "Z"));
 }

@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
 
-namespace CCS;
+namespace CCS.Viewport;
 
 public sealed class CadCanvasGrid : FrameworkElement
 {
@@ -23,7 +23,7 @@ public sealed class CadCanvasGrid : FrameworkElement
     private double cameraWidth = 1000;
     private bool showGrid = true;
 
-    internal void SetView(Point3D center, Vector3D horizontal, Vector3D vertical, double width, bool grid)
+    public void SetView(Point3D center, Vector3D horizontal, Vector3D vertical, double width, bool grid)
     {
         target = center;
         right = horizontal;

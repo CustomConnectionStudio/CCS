@@ -7,6 +7,9 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
 using Microsoft.Win32;
+using CCS.ThreeD;
+using CCS.Model;
+using CCS.Viewport;
 
 namespace CCS;
 
@@ -47,7 +50,16 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog(this) != true || !CanDiscard()) return;
         await RunAsync("Opening CCS document…", async token =>
         {
-            var document = await Task.Run(() => LegacyDocument.Open(dialog.FileName, token), token);
+            var document = await Task.Run(() =>
+            {
+                var loaded = LegacyDocument.Open(dialog.FileName, token);
+                foreach (var part in loaded.Models[loaded.Active].Parts)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (part.Mesh is { } mesh) ViewportMesh.From(mesh);
+                }
+                return loaded;
+            }, token);
             token.ThrowIfCancellationRequested();
             DeleteTemp(modelFolder);
             modelFolder = null;
@@ -92,7 +104,7 @@ public partial class MainWindow : Window
         {
             if (part.Mesh == null) continue;
             var material = ReferenceEquals(part, selected) ? highlight : standard;
-            group.Children.Add(new GeometryModel3D(part.Mesh, material) { BackMaterial = material });
+            group.Children.Add(new GeometryModel3D(ViewportMesh.From(part.Mesh), material) { BackMaterial = material });
         }
         ModelVisual.Content = group;
         bounds = group.Bounds;
@@ -237,11 +249,16 @@ public partial class MainWindow : Window
                 var diagnostics = await SolidCraft.ConvertAsync(staged, obj, token);
                 if (new FileInfo(obj).Length > 250_000_000)
                     throw new InvalidDataException("The generated mesh exceeds the preview size limit.");
-                var result = await Task.Run(() => ObjMesh.Read(obj, token), token);
+                var (result, preview) = await Task.Run(() =>
+                {
+                    var decoded = ObjMesh.Read(obj, token);
+                    token.ThrowIfCancellationRequested();
+                    return (decoded, ViewportMesh.From(decoded.Mesh));
+                }, token);
                 token.ThrowIfCancellationRequested();
                 var material = new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(73, 118, 156)));
-                ModelVisual.Content = new GeometryModel3D(result.Mesh, material) { BackMaterial = material };
-                bounds = result.Mesh.Bounds;
+                ModelVisual.Content = new GeometryModel3D(preview, material) { BackMaterial = material };
+                bounds = preview.Bounds;
                 DeleteTemp(modelFolder);
                 modelFolder = folder;
                 legacyDocument = null;
