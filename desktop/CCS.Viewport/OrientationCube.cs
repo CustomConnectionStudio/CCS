@@ -70,7 +70,7 @@ public sealed class OrientationCube : FrameworkElement
             drawing.DrawGeometry(face.Fill, hovered == face.Normal ? Highlight : Border, geometry);
             if (Vector3D.DotProduct(face.Normal, outward) < 0.37) continue;
             var text = new FormattedText(face.Label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-                LabelFont, 9.5, Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                LabelFont, 8.5, Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip);
             var center = Project(face.Normal);
             drawing.DrawText(text, new Point(center.X - text.Width / 2, center.Y - text.Height / 2));
         }
@@ -89,6 +89,9 @@ public sealed class OrientationCube : FrameworkElement
             }
         }
     }
+
+    protected override HitTestResult HitTestCore(PointHitTestParameters parameters) =>
+        Hit(parameters.HitPoint) != null ? new PointHitTestResult(this, parameters.HitPoint) : null!;
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
@@ -151,7 +154,7 @@ public sealed class OrientationCube : FrameworkElement
 
     private Point Project(Vector3D world)
     {
-        const double halfSide = 26;
+        var halfSide = Math.Min(ActualWidth, ActualHeight) * 0.25;
         return new Point(ActualWidth / 2 + Vector3D.DotProduct(world, right) * halfSide,
             ActualHeight / 2 - Vector3D.DotProduct(world, up) * halfSide);
     }
@@ -159,7 +162,7 @@ public sealed class OrientationCube : FrameworkElement
     private Vector3D? Hit(Point mouse)
     {
         Vector3D? result = null;
-        double closest = 7 * 7;
+        double closest = 5 * 5;
         foreach (var hit in hits)
         {
             for (int i = 0; i < hit.Points.Length; i++)
@@ -172,7 +175,7 @@ public sealed class OrientationCube : FrameworkElement
         }
         if (result.HasValue) return result;
 
-        closest = 5 * 5;
+        closest = 3 * 3;
         foreach (var hit in hits)
         {
             for (int i = 0; i < hit.Points.Length; i++)
