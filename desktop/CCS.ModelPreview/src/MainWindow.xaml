@@ -15,6 +15,8 @@
         <Button Click="IsoView">ISO</Button>
         <Button Click="TopView">TOP</Button>
         <Separator/>
+        <Button x:Name="InspectPdfButton" Click="InspectPdf">Check PDF</Button>
+        <Separator/>
         <Button x:Name="CancelButton" Click="CancelOperation" IsEnabled="False">Cancel</Button>
       </ToolBar>
     </ToolBarTray>

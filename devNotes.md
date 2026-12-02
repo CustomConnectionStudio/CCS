@@ -452,6 +452,7 @@ P-1 real folder tree ─▶ M-1, R-1, N-1
 ## 8. Changelog
 
 ### Unreleased
+- [T-052] Build the WPF preview with both pinned open-source submodules and add the PdfCraft PDF structure inspection command. CCS scope is drawing production, drawing review and project lifecycle management. Windows acceptance is pending.
 - [T-051] Added a native C#/WPF model preview under `desktop/CCS.ModelPreview`. It opens STEP via the pinned SolidCraft CLI and inspects legacy CCS documents in read-only mode. Windows build and acceptance are pending.
 - [T-076] AI review as a parallel track: new diagram **SP-08**, `review_triggers` (2.a.iii → prelim-sd, 2.d.iii → quoting, 3.c → production), `review_gates` (2.e, 4) with waiver reason, `ai` node type (AI worker only, enforced), `actor` and `reviewsOpen` in `getRun`, web UI states. New `ai` class in generated docs. Tests: AI track runs in parallel, actor rules, re-review loop, gate + waiver.
 - [D-12] Review and AI merged into one slice (Dev 3: AI reviews outputs with PdfCraft markups). New slice **Notes & Quality** (Dev 4): notes stored on the share, shown at steps, must-check acknowledgement, `notes.search` for the AI. Spec: US-13 rewritten (AI output review), US-15 notes, FR-018/FR-019, risks R-11/R-12, phase 7 re-scoped, phase 9 notes, team split rewritten.
