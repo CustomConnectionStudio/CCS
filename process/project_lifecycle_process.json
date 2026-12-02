@@ -1,0 +1,1387 @@
+{
+  "name": "Project Life Cycle – Steel detailing (Estimating → Production → Release)",
+  "version": "1.0",
+  "date": "2026-12-02",
+  "how_to_read": "Each diagram is a directed graph. 'nodes' are steps; 'type' explains the node kind (see node_types). Edges leaving a 'dec' node carry the branch condition (Yes/No). 'loop_back' edges return to an earlier step (wait/rework loops). 'dashed' edges are information hand-offs, not the main flow. 'step' refers to the numbering in the source procedure (e.g. 2.a.ii). Nodes of type 'sub' are expanded in the SP-xx diagrams.",
+  "document": {
+    "title": "Project Life Cycle – Process flowcharts (Mermaid)",
+    "intro": "Text format for AI and humans. Renders on GitHub, GitLab, Notion, Obsidian, VS Code, mermaid.live.",
+    "legend": "**Legend:** `([ ])` start/end · `{ }` decision · `[[ ]]` step with a sub-process · `[/ /]` document/input · dotted = hand-off to another team or wait/rework loop",
+    "notes_heading": "Interpretation notes"
+  },
+  "node_types": {
+    "term": "start/end or hand-off to another step",
+    "phase": "phase summary card (overview only)",
+    "p1": "process step – phase 1 Intake",
+    "p2": "process step – phase 2 Estimating",
+    "p3": "process step – phase 3 Production",
+    "p4": "process step – phase 4 Release",
+    "sub": "process step that has its own sub-process (SP)",
+    "dec": "decision (outgoing edges carry the condition)",
+    "doc": "document / input / output file",
+    "ext": "other team, separate flow (outside this process)",
+    "database": "data store"
+  },
+  "sub_process_index": {
+    "SP-01": "2.a Quantity & OEM take-off",
+    "SP-02": "2.b–2.c Shop drawing review & revision",
+    "SP-03": "2.d–2.e Quoting & estimating close-out",
+    "SP-04": "3.a Receiving approved shop drawing",
+    "SP-05": "3.b WPS assignment",
+    "SP-06": "3.c Production package generation",
+    "SP-07": "4 Release"
+  },
+  "interpretation_notes": [
+    "After a revision (2.c) the flow continues to quoting (2.d) once quantity is available; it does not loop back to review.",
+    "When quantity is missing (2.a), the drawing proceeds with Qty=1 + 'TBD' while the OEM take-off runs in parallel; the quantity is applied at 2.c.ii.",
+    "When a WPS is missing, after the advice e-mail reply the flow returns to WPS matching (3.b.ii)."
+  ],
+  "diagrams": [
+    {
+      "id": "overview",
+      "title": "OVERALL PROCESS – PROJECT LIFE CYCLE",
+      "nodes": [
+        {
+          "id": "S",
+          "type": "term",
+          "label": "Receive project\n(location)"
+        },
+        {
+          "id": "P1",
+          "type": "phase",
+          "step": "1",
+          "label": "1  PROJECT INTAKE\n• Define scope & phase\n• Create PRJ-# (may be blank) & ES-#\n• Review layout & project info\n• Raise RFI / ask PM\nOutput: Project codes, clear scope"
+        },
+        {
+          "id": "P2",
+          "type": "phase",
+          "step": "2",
+          "label": "2  ESTIMATING\n• Prelim Shop Drawing – Rev 0 (IFA)\n• Quantity / OEM take-off, Cover Page\n• Send for review ⟲ revise until OK\n• Quoting (GP from PM, SAP, buy-out)\nOutput: Prelim SD + Quoting package"
+        },
+        {
+          "id": "P3",
+          "type": "phase",
+          "step": "3",
+          "label": "3  PRODUCTION\n• Receive signed SD / PM e-mail\n• Pick up comments or self-check\n• Assign WPS (assembly level)\n• Drawings Rev 1, DXF, NC1, Cover Page\nOutput: Production package – Rev 1 (IFF)"
+        },
+        {
+          "id": "P4",
+          "type": "phase",
+          "step": "4",
+          "label": "4  RELEASE\n• Confirm release phase\n• Release assembly IDs\n• Mark assembly / part IDs (no duplicates)\n• Record in database\nOutput: Database updated"
+        },
+        {
+          "id": "E",
+          "type": "term",
+          "label": "End of\nlife cycle"
+        },
+        {
+          "id": "SA",
+          "type": "ext",
+          "label": "Sales Admin\n(separate flow)"
+        },
+        {
+          "id": "OEM",
+          "type": "ext",
+          "label": "OEM take-off\n(quantity)"
+        },
+        {
+          "id": "PM",
+          "type": "ext",
+          "label": "PM\n(RFI, GP, approval)"
+        }
+      ],
+      "edges": [
+        {
+          "from": "S",
+          "to": "P1"
+        },
+        {
+          "from": "P1",
+          "to": "P2",
+          "condition": "Scope OK"
+        },
+        {
+          "from": "P2",
+          "to": "P3",
+          "condition": "SD approved"
+        },
+        {
+          "from": "P3",
+          "to": "P4",
+          "condition": "Package complete"
+        },
+        {
+          "from": "P4",
+          "to": "E"
+        },
+        {
+          "from": "P2",
+          "to": "SA",
+          "condition": "Quoting pkg",
+          "dashed": true
+        },
+        {
+          "from": "OEM",
+          "to": "P2",
+          "condition": "Quantity",
+          "dashed": true
+        },
+        {
+          "from": "PM",
+          "to": "P1",
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "id": "detailed",
+      "title": "DETAILED PROCESS – PROJECT LIFE CYCLE",
+      "groups": [
+        {
+          "id": "p1",
+          "label": "1. PROJECT INTAKE – SCOPE & PHASE"
+        },
+        {
+          "id": "p2",
+          "label": "2. PHASE ESTIMATING"
+        },
+        {
+          "id": "p3",
+          "label": "3. PHASE PRODUCTION"
+        },
+        {
+          "id": "p4",
+          "label": "4. RELEASE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "S",
+          "type": "term",
+          "label": "START\nReceive project (location)"
+        },
+        {
+          "id": "a1",
+          "type": "p1",
+          "group": "p1",
+          "label": "1. Define project scope & phase"
+        },
+        {
+          "id": "a2",
+          "type": "p1",
+          "step": "1.a",
+          "group": "p1",
+          "label": "1.a Create project code PRJ-# (may be blank)\n& phase code ES-#"
+        },
+        {
+          "id": "a3",
+          "type": "p1",
+          "step": "1.b",
+          "group": "p1",
+          "label": "1.b Review layout & project info"
+        },
+        {
+          "id": "d1",
+          "type": "dec",
+          "group": "p1",
+          "label": "Info complete\n& clear?"
+        },
+        {
+          "id": "a4",
+          "type": "p1",
+          "group": "p1",
+          "label": "Raise RFI\nor ask PM"
+        },
+        {
+          "id": "b1",
+          "type": "sub",
+          "step": "2.a",
+          "group": "p2",
+          "label": "2.a Create Prelim Shop Drawing\nRev 0: Issue for Approval"
+        },
+        {
+          "id": "d2",
+          "type": "dec",
+          "group": "p2",
+          "label": "Quantity\navailable?"
+        },
+        {
+          "id": "b2",
+          "type": "p2",
+          "step": "2.a.i",
+          "group": "p2",
+          "label": "2.a.i Enter quantity\non drawing"
+        },
+        {
+          "id": "b3",
+          "type": "p2",
+          "step": "2.a.ii",
+          "group": "p2",
+          "label": "2.a.ii Set Qty = \"1\"\n+ note \"TBD\""
+        },
+        {
+          "id": "b3b",
+          "type": "sub",
+          "group": "p2",
+          "label": "Notify OEM take-off\n(see SP-01)"
+        },
+        {
+          "id": "b4",
+          "type": "p2",
+          "step": "2.a.iii",
+          "group": "p2",
+          "label": "2.a.iii Create Cover Page"
+        },
+        {
+          "id": "b5",
+          "type": "p2",
+          "step": "2.b",
+          "group": "p2",
+          "label": "2.b Send Shop Drawing for review"
+        },
+        {
+          "id": "d3",
+          "type": "dec",
+          "group": "p2",
+          "label": "Revision\nrequired?"
+        },
+        {
+          "id": "b6",
+          "type": "p2",
+          "step": "2.c.i",
+          "group": "p2",
+          "label": "2.c.i Revise\nShop Drawing"
+        },
+        {
+          "id": "d4",
+          "type": "dec",
+          "group": "p2",
+          "label": "Quantity\navailable?"
+        },
+        {
+          "id": "b7",
+          "type": "p2",
+          "step": "2.c.ii",
+          "group": "p2",
+          "label": "2.c.ii Update quantity"
+        },
+        {
+          "id": "b8",
+          "type": "p2",
+          "group": "p2",
+          "label": "Wait until\nquantity is ready"
+        },
+        {
+          "id": "gp",
+          "type": "doc",
+          "group": "p2",
+          "label": "GP from PM"
+        },
+        {
+          "id": "b9",
+          "type": "sub",
+          "step": "2.d",
+          "group": "p2",
+          "label": "2.d Prepare quoting (see SP-03)"
+        },
+        {
+          "id": "b10",
+          "type": "p2",
+          "step": "2.d.i",
+          "group": "p2",
+          "label": "2.d.i Check stock sizes in SAP"
+        },
+        {
+          "id": "b11",
+          "type": "p2",
+          "step": "2.d.ii",
+          "group": "p2",
+          "label": "2.d.ii Check vendor buy-out list"
+        },
+        {
+          "id": "b12",
+          "type": "p2",
+          "step": "2.d.iii",
+          "group": "p2",
+          "label": "2.d.iii Create quoting package"
+        },
+        {
+          "id": "b13",
+          "type": "p2",
+          "step": "2.e",
+          "group": "p2",
+          "label": "2.e Combine Prelim SD + quoting\ninto one package & send"
+        },
+        {
+          "id": "b14",
+          "type": "p2",
+          "group": "p2",
+          "label": "END OF ESTIMATING PHASE"
+        },
+        {
+          "id": "sa",
+          "type": "ext",
+          "label": "Sales Admin\n(separate flow)"
+        },
+        {
+          "id": "c1",
+          "type": "p3",
+          "step": "3.a",
+          "group": "p3",
+          "label": "3.a Receive Shop Drawing signed by client\nor confirmation e-mail from PM"
+        },
+        {
+          "id": "d5",
+          "type": "dec",
+          "group": "p3",
+          "label": "Any\ncomments?"
+        },
+        {
+          "id": "c2",
+          "type": "p3",
+          "step": "3.a.i",
+          "group": "p3",
+          "label": "3.a.i Pick up comments\n→ create production drawing"
+        },
+        {
+          "id": "c3",
+          "type": "p3",
+          "step": "3.a.ii",
+          "group": "p3",
+          "label": "3.a.ii Self-check,\nkeep Shop Drawing file as is"
+        },
+        {
+          "id": "d6",
+          "type": "dec",
+          "group": "p3",
+          "label": "Model data\navailable?"
+        },
+        {
+          "id": "c4",
+          "type": "p3",
+          "step": "3.a.ii.1",
+          "group": "p3",
+          "label": "3.a.ii.1 Cross-check Shop Drawing\nagainst project data / model"
+        },
+        {
+          "id": "c5",
+          "type": "p3",
+          "step": "3.b.i",
+          "group": "p3",
+          "label": "3.b.i Filter all welds\nat assembly level"
+        },
+        {
+          "id": "c6",
+          "type": "p3",
+          "step": "3.b.ii",
+          "group": "p3",
+          "label": "3.b.ii Match & pull WPS list"
+        },
+        {
+          "id": "d7",
+          "type": "dec",
+          "group": "p3",
+          "label": "WPS for\nall welds?"
+        },
+        {
+          "id": "c7",
+          "type": "p3",
+          "step": "3.b.iii",
+          "group": "p3",
+          "label": "3.b.iii E-mail for advice:\nnew WPS / confirm usable WPS"
+        },
+        {
+          "id": "c8",
+          "type": "p3",
+          "step": "3.b",
+          "group": "p3",
+          "label": "3.b Record WPS on\nproduction drawing & Cover Page"
+        },
+        {
+          "id": "c9",
+          "type": "sub",
+          "step": "3.c",
+          "group": "p3",
+          "label": "3.c Generate production (see SP-06)"
+        },
+        {
+          "id": "o1",
+          "type": "doc",
+          "group": "p3",
+          "label": "Production drawings\nRev 1: Issue for Fabrication"
+        },
+        {
+          "id": "o2",
+          "type": "doc",
+          "group": "p3",
+          "label": "DXF plate files\n• single  • nested"
+        },
+        {
+          "id": "o3",
+          "type": "doc",
+          "group": "p3",
+          "label": "DSTV NC1\n(profiles + plates)"
+        },
+        {
+          "id": "o4",
+          "type": "doc",
+          "group": "p3",
+          "label": "Cover Page\n+ WPS hyperlinks"
+        },
+        {
+          "id": "e1",
+          "type": "p4",
+          "group": "p4",
+          "label": "4. Confirm release phase,\nrelease assembly IDs"
+        },
+        {
+          "id": "e2",
+          "type": "p4",
+          "step": "4.a",
+          "group": "p4",
+          "label": "4.a Mark assembly & part IDs\n(avoid duplicate numbering)"
+        },
+        {
+          "id": "e3",
+          "type": "p4",
+          "step": "4.b",
+          "group": "p4",
+          "label": "4.b Record in database"
+        },
+        {
+          "id": "E",
+          "type": "term",
+          "label": "END"
+        }
+      ],
+      "edges": [
+        {
+          "from": "S",
+          "to": "a1"
+        },
+        {
+          "from": "a1",
+          "to": "a2"
+        },
+        {
+          "from": "a2",
+          "to": "a3"
+        },
+        {
+          "from": "a3",
+          "to": "d1"
+        },
+        {
+          "from": "d1",
+          "to": "a4",
+          "condition": "No"
+        },
+        {
+          "from": "a4",
+          "to": "a3",
+          "loop_back": true
+        },
+        {
+          "from": "d1",
+          "to": "b1",
+          "condition": "Yes"
+        },
+        {
+          "from": "b1",
+          "to": "d2"
+        },
+        {
+          "from": "d2",
+          "to": "b2",
+          "condition": "Yes"
+        },
+        {
+          "from": "d2",
+          "to": "b3",
+          "condition": "No"
+        },
+        {
+          "from": "b3",
+          "to": "b3b",
+          "dashed": true
+        },
+        {
+          "from": "b2",
+          "to": "b4"
+        },
+        {
+          "from": "b3",
+          "to": "b4"
+        },
+        {
+          "from": "b4",
+          "to": "b5"
+        },
+        {
+          "from": "b5",
+          "to": "d3"
+        },
+        {
+          "from": "d3",
+          "to": "b6",
+          "condition": "Yes"
+        },
+        {
+          "from": "d3",
+          "to": "b9",
+          "condition": "No"
+        },
+        {
+          "from": "b6",
+          "to": "d4"
+        },
+        {
+          "from": "d4",
+          "to": "b7",
+          "condition": "Yes"
+        },
+        {
+          "from": "d4",
+          "to": "b8",
+          "condition": "No"
+        },
+        {
+          "from": "b8",
+          "to": "d4",
+          "dashed": true,
+          "loop_back": true
+        },
+        {
+          "from": "b7",
+          "to": "b9"
+        },
+        {
+          "from": "gp",
+          "to": "b9",
+          "dashed": true
+        },
+        {
+          "from": "b9",
+          "to": "b10"
+        },
+        {
+          "from": "b10",
+          "to": "b11"
+        },
+        {
+          "from": "b11",
+          "to": "b12"
+        },
+        {
+          "from": "b12",
+          "to": "sa",
+          "dashed": true
+        },
+        {
+          "from": "b12",
+          "to": "b13"
+        },
+        {
+          "from": "b13",
+          "to": "b14"
+        },
+        {
+          "from": "b14",
+          "to": "c1"
+        },
+        {
+          "from": "c1",
+          "to": "d5"
+        },
+        {
+          "from": "d5",
+          "to": "c2",
+          "condition": "Yes"
+        },
+        {
+          "from": "d5",
+          "to": "c3",
+          "condition": "No"
+        },
+        {
+          "from": "c3",
+          "to": "d6"
+        },
+        {
+          "from": "d6",
+          "to": "c4",
+          "condition": "Yes"
+        },
+        {
+          "from": "d6",
+          "to": "c5",
+          "condition": "No"
+        },
+        {
+          "from": "c4",
+          "to": "c5"
+        },
+        {
+          "from": "c2",
+          "to": "c5"
+        },
+        {
+          "from": "c5",
+          "to": "c6"
+        },
+        {
+          "from": "c6",
+          "to": "d7"
+        },
+        {
+          "from": "d7",
+          "to": "c8",
+          "condition": "Yes"
+        },
+        {
+          "from": "d7",
+          "to": "c7",
+          "condition": "No"
+        },
+        {
+          "from": "c7",
+          "to": "c6",
+          "dashed": true,
+          "loop_back": true
+        },
+        {
+          "from": "c8",
+          "to": "c9"
+        },
+        {
+          "from": "c9",
+          "to": "o1"
+        },
+        {
+          "from": "o1",
+          "to": "e1"
+        },
+        {
+          "from": "c9",
+          "to": "o2"
+        },
+        {
+          "from": "o2",
+          "to": "e1"
+        },
+        {
+          "from": "c9",
+          "to": "o3"
+        },
+        {
+          "from": "o3",
+          "to": "e1"
+        },
+        {
+          "from": "c9",
+          "to": "o4"
+        },
+        {
+          "from": "o4",
+          "to": "e1"
+        },
+        {
+          "from": "e1",
+          "to": "e2"
+        },
+        {
+          "from": "e2",
+          "to": "e3"
+        },
+        {
+          "from": "e3",
+          "to": "E"
+        }
+      ]
+    },
+    {
+      "id": "SP-01",
+      "title": "SP-01  QUANTITY & OEM TAKE-OFF (2.a)",
+      "nodes": [
+        {
+          "id": "s",
+          "type": "term",
+          "label": "Create Prelim Shop Drawing\n(Rev 0)"
+        },
+        {
+          "id": "d1",
+          "type": "dec",
+          "label": "Quantity\navailable?"
+        },
+        {
+          "id": "a1",
+          "type": "p2",
+          "label": "Enter quantity on drawing"
+        },
+        {
+          "id": "a2",
+          "type": "p2",
+          "label": "Set Qty = \"1\" + note \"TBD\""
+        },
+        {
+          "id": "a3",
+          "type": "p2",
+          "label": "Notify OEM take-off"
+        },
+        {
+          "id": "d2",
+          "type": "dec",
+          "label": "OEM has a\nproject-creation\nrequest?"
+        },
+        {
+          "id": "a4",
+          "type": "p2",
+          "label": "Wait for OEM package"
+        },
+        {
+          "id": "a5",
+          "type": "p2",
+          "label": "Ask OEM to create\nTally Spec-Non"
+        },
+        {
+          "id": "a6",
+          "type": "doc",
+          "label": "Receive quantity from OEM\n→ used in step 2.c.ii"
+        },
+        {
+          "id": "a7",
+          "type": "p2",
+          "step": "2.a.iii",
+          "label": "2.a.iii Create Cover Page"
+        },
+        {
+          "id": "e",
+          "type": "term",
+          "step": "2.b",
+          "label": "→ 2.b Send for review"
+        }
+      ],
+      "edges": [
+        {
+          "from": "s",
+          "to": "d1"
+        },
+        {
+          "from": "d1",
+          "to": "a1",
+          "condition": "Yes"
+        },
+        {
+          "from": "d1",
+          "to": "a2",
+          "condition": "No"
+        },
+        {
+          "from": "a2",
+          "to": "a3"
+        },
+        {
+          "from": "a3",
+          "to": "d2"
+        },
+        {
+          "from": "d2",
+          "to": "a4",
+          "condition": "Yes"
+        },
+        {
+          "from": "d2",
+          "to": "a5",
+          "condition": "No"
+        },
+        {
+          "from": "a5",
+          "to": "a4"
+        },
+        {
+          "from": "a4",
+          "to": "a6"
+        },
+        {
+          "from": "a1",
+          "to": "a7"
+        },
+        {
+          "from": "a2",
+          "to": "a7"
+        },
+        {
+          "from": "a7",
+          "to": "e"
+        }
+      ]
+    },
+    {
+      "id": "SP-02",
+      "title": "SP-02  SHOP DRAWING REVIEW & REVISION (2.b – 2.c)",
+      "nodes": [
+        {
+          "id": "s",
+          "type": "term",
+          "step": "2.b",
+          "label": "2.b Send Shop Drawing for review"
+        },
+        {
+          "id": "d1",
+          "type": "dec",
+          "label": "Revision\nrequired?"
+        },
+        {
+          "id": "a1",
+          "type": "p2",
+          "step": "2.c.i",
+          "label": "2.c.i Revise Shop Drawing"
+        },
+        {
+          "id": "d2",
+          "type": "dec",
+          "label": "Quantity\navailable?"
+        },
+        {
+          "id": "a2",
+          "type": "p2",
+          "step": "2.c.ii",
+          "label": "2.c.ii Update quantity\non drawing"
+        },
+        {
+          "id": "a3",
+          "type": "p2",
+          "label": "Wait until quantity is ready\n(from OEM – SP-01)"
+        },
+        {
+          "id": "e",
+          "type": "term",
+          "step": "2.d",
+          "label": "→ 2.d Prepare quoting"
+        }
+      ],
+      "edges": [
+        {
+          "from": "s",
+          "to": "d1"
+        },
+        {
+          "from": "d1",
+          "to": "a1",
+          "condition": "Yes"
+        },
+        {
+          "from": "d1",
+          "to": "e",
+          "condition": "No"
+        },
+        {
+          "from": "a1",
+          "to": "d2"
+        },
+        {
+          "from": "d2",
+          "to": "a2",
+          "condition": "Yes"
+        },
+        {
+          "from": "d2",
+          "to": "a3",
+          "condition": "No"
+        },
+        {
+          "from": "a3",
+          "to": "d2",
+          "dashed": true,
+          "loop_back": true
+        },
+        {
+          "from": "a2",
+          "to": "e"
+        }
+      ]
+    },
+    {
+      "id": "SP-03",
+      "title": "SP-03  QUOTING & ESTIMATING CLOSE-OUT (2.d – 2.e)",
+      "nodes": [
+        {
+          "id": "s",
+          "type": "term",
+          "step": "2.d",
+          "label": "2.d Start quoting"
+        },
+        {
+          "id": "d1",
+          "type": "dec",
+          "label": "GP received\nfrom PM?"
+        },
+        {
+          "id": "a0",
+          "type": "p2",
+          "label": "Request GP from PM"
+        },
+        {
+          "id": "a1",
+          "type": "p2",
+          "step": "2.d.i",
+          "label": "2.d.i Check stock sizes in SAP"
+        },
+        {
+          "id": "a2",
+          "type": "p2",
+          "step": "2.d.ii",
+          "label": "2.d.ii Check vendor buy-out list"
+        },
+        {
+          "id": "a3",
+          "type": "p2",
+          "step": "2.d.iii",
+          "label": "2.d.iii Create quoting package"
+        },
+        {
+          "id": "sa",
+          "type": "ext",
+          "label": "Send to Sales Admin team\n(separate flow)"
+        },
+        {
+          "id": "a4",
+          "type": "p2",
+          "step": "2.e",
+          "label": "2.e Combine Prelim Shop Drawing\n+ quoting into one package & send"
+        },
+        {
+          "id": "e",
+          "type": "term",
+          "label": "END OF ESTIMATING PHASE"
+        }
+      ],
+      "edges": [
+        {
+          "from": "s",
+          "to": "d1"
+        },
+        {
+          "from": "d1",
+          "to": "a0",
+          "condition": "No"
+        },
+        {
+          "from": "a0",
+          "to": "d1",
+          "dashed": true,
+          "loop_back": true
+        },
+        {
+          "from": "d1",
+          "to": "a1",
+          "condition": "Yes"
+        },
+        {
+          "from": "a1",
+          "to": "a2"
+        },
+        {
+          "from": "a2",
+          "to": "a3"
+        },
+        {
+          "from": "a3",
+          "to": "sa",
+          "dashed": true
+        },
+        {
+          "from": "a3",
+          "to": "a4"
+        },
+        {
+          "from": "a4",
+          "to": "e"
+        }
+      ]
+    },
+    {
+      "id": "SP-04",
+      "title": "SP-04  RECEIVING APPROVED SHOP DRAWING (3.a)",
+      "nodes": [
+        {
+          "id": "s",
+          "type": "term",
+          "label": "Receive client-signed Shop Drawing\nor PM e-mail"
+        },
+        {
+          "id": "d1",
+          "type": "dec",
+          "label": "Any\ncomments?"
+        },
+        {
+          "id": "a1",
+          "type": "p3",
+          "step": "3.a.i",
+          "label": "3.a.i Pick up comments"
+        },
+        {
+          "id": "a2",
+          "type": "p3",
+          "label": "Create production drawing"
+        },
+        {
+          "id": "a3",
+          "type": "p3",
+          "step": "3.a.ii",
+          "label": "3.a.ii Self-check"
+        },
+        {
+          "id": "a4",
+          "type": "p3",
+          "label": "Keep Shop Drawing file as is"
+        },
+        {
+          "id": "a5",
+          "type": "p3",
+          "step": "3.a.ii.1",
+          "label": "3.a.ii.1 Review existing\nproject data"
+        },
+        {
+          "id": "d2",
+          "type": "dec",
+          "label": "Model data\navailable?"
+        },
+        {
+          "id": "a6",
+          "type": "p3",
+          "label": "Cross-check Shop Drawing\nagainst model"
+        },
+        {
+          "id": "e",
+          "type": "term",
+          "step": "3.b",
+          "label": "→ 3.b Assign WPS"
+        }
+      ],
+      "edges": [
+        {
+          "from": "s",
+          "to": "d1"
+        },
+        {
+          "from": "d1",
+          "to": "a1",
+          "condition": "Yes"
+        },
+        {
+          "from": "d1",
+          "to": "a3",
+          "condition": "No"
+        },
+        {
+          "from": "a1",
+          "to": "a2"
+        },
+        {
+          "from": "a3",
+          "to": "a4"
+        },
+        {
+          "from": "a4",
+          "to": "a5"
+        },
+        {
+          "from": "a5",
+          "to": "d2"
+        },
+        {
+          "from": "d2",
+          "to": "a6",
+          "condition": "Yes"
+        },
+        {
+          "from": "d2",
+          "to": "e",
+          "condition": "No"
+        },
+        {
+          "from": "a6",
+          "to": "e"
+        },
+        {
+          "from": "a2",
+          "to": "e"
+        }
+      ]
+    },
+    {
+      "id": "SP-05",
+      "title": "SP-05  WPS ASSIGNMENT (3.b)",
+      "nodes": [
+        {
+          "id": "s",
+          "type": "term",
+          "label": "Start 3.b"
+        },
+        {
+          "id": "a1",
+          "type": "p3",
+          "step": "3.b.i",
+          "label": "3.b.i Filter all welds in project\nat assembly level"
+        },
+        {
+          "id": "a2",
+          "type": "p3",
+          "step": "3.b.ii",
+          "label": "3.b.ii Match & pull WPS list"
+        },
+        {
+          "id": "d1",
+          "type": "dec",
+          "label": "WPS found\nfor all welds?"
+        },
+        {
+          "id": "a3",
+          "type": "p3",
+          "step": "3.b.iii",
+          "label": "3.b.iii E-mail for advice:\n• create a new WPS, or\n• confirm which WPS is usable"
+        },
+        {
+          "id": "a4",
+          "type": "doc",
+          "label": "Receive reply"
+        },
+        {
+          "id": "a5",
+          "type": "p3",
+          "label": "Record WPS on production drawing\nand Cover Page"
+        },
+        {
+          "id": "e",
+          "type": "term",
+          "step": "3.c",
+          "label": "→ 3.c Generate production"
+        }
+      ],
+      "edges": [
+        {
+          "from": "s",
+          "to": "a1"
+        },
+        {
+          "from": "a1",
+          "to": "a2"
+        },
+        {
+          "from": "a2",
+          "to": "d1"
+        },
+        {
+          "from": "d1",
+          "to": "a5",
+          "condition": "Yes"
+        },
+        {
+          "from": "d1",
+          "to": "a3",
+          "condition": "No"
+        },
+        {
+          "from": "a3",
+          "to": "a4"
+        },
+        {
+          "from": "a4",
+          "to": "a2",
+          "dashed": true,
+          "loop_back": true
+        },
+        {
+          "from": "a5",
+          "to": "e"
+        }
+      ]
+    },
+    {
+      "id": "SP-06",
+      "title": "SP-06  PRODUCTION PACKAGE GENERATION (3.c)",
+      "nodes": [
+        {
+          "id": "s",
+          "type": "term",
+          "label": "Start 3.c"
+        },
+        {
+          "id": "a0",
+          "type": "p3",
+          "label": "Generate production"
+        },
+        {
+          "id": "o1",
+          "type": "p3",
+          "step": "3.c.i",
+          "label": "3.c.i Production drawings\nRev 1: Issue for Fabrication"
+        },
+        {
+          "id": "o2",
+          "type": "p3",
+          "step": "3.c.ii",
+          "label": "3.c.ii DXF plate files"
+        },
+        {
+          "id": "o21",
+          "type": "doc",
+          "label": "1. Single files"
+        },
+        {
+          "id": "o22",
+          "type": "doc",
+          "label": "2. Nested files"
+        },
+        {
+          "id": "o3",
+          "type": "p3",
+          "step": "3.c.iii",
+          "label": "3.c.iii DSTV NC1 files\n(profiles + plates)"
+        },
+        {
+          "id": "o4",
+          "type": "p3",
+          "step": "3.c.iv",
+          "label": "3.c.iv Cover Page\n+ WPS hyperlinks"
+        },
+        {
+          "id": "a9",
+          "type": "p3",
+          "label": "Production package complete"
+        },
+        {
+          "id": "e",
+          "type": "term",
+          "label": "→ 4. Release"
+        }
+      ],
+      "edges": [
+        {
+          "from": "s",
+          "to": "a0"
+        },
+        {
+          "from": "a0",
+          "to": "o1"
+        },
+        {
+          "from": "a0",
+          "to": "o2"
+        },
+        {
+          "from": "a0",
+          "to": "o3"
+        },
+        {
+          "from": "a0",
+          "to": "o4"
+        },
+        {
+          "from": "o2",
+          "to": "o21"
+        },
+        {
+          "from": "o2",
+          "to": "o22"
+        },
+        {
+          "from": "o1",
+          "to": "a9"
+        },
+        {
+          "from": "o21",
+          "to": "a9"
+        },
+        {
+          "from": "o22",
+          "to": "a9"
+        },
+        {
+          "from": "o3",
+          "to": "a9"
+        },
+        {
+          "from": "o4",
+          "to": "a9"
+        },
+        {
+          "from": "a9",
+          "to": "e"
+        }
+      ]
+    },
+    {
+      "id": "SP-07",
+      "title": "SP-07  RELEASE (4)",
+      "nodes": [
+        {
+          "id": "s",
+          "type": "term",
+          "label": "Production package complete"
+        },
+        {
+          "id": "a1",
+          "type": "p4",
+          "label": "4. Confirm release phase"
+        },
+        {
+          "id": "a2",
+          "type": "p4",
+          "label": "Release assembly IDs"
+        },
+        {
+          "id": "a3",
+          "type": "p4",
+          "step": "4.a",
+          "label": "4.a Mark assembly & part IDs\n(avoid duplicate numbering)"
+        },
+        {
+          "id": "a4",
+          "type": "p4",
+          "step": "4.b",
+          "label": "4.b Record in database"
+        },
+        {
+          "id": "db",
+          "type": "database",
+          "label": "Project database"
+        },
+        {
+          "id": "e",
+          "type": "term",
+          "label": "END"
+        }
+      ],
+      "edges": [
+        {
+          "from": "s",
+          "to": "a1"
+        },
+        {
+          "from": "a1",
+          "to": "a2"
+        },
+        {
+          "from": "a2",
+          "to": "a3"
+        },
+        {
+          "from": "a3",
+          "to": "a4"
+        },
+        {
+          "from": "a4",
+          "to": "db",
+          "dashed": true
+        },
+        {
+          "from": "a4",
+          "to": "e"
+        }
+      ]
+    }
+  ]
+}

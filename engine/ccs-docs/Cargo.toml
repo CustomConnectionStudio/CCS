@@ -1,0 +1,7 @@
+[package]
+name = "ccs-docs"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ccs-engine = { path = "../ccs-engine" }

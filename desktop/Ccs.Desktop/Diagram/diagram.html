@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:;">
+  <style>
+    html, body { margin: 0; background: #fff; font-family: "Segoe UI", sans-serif; }
+    #out { padding: 8px; }
+    #out svg { max-width: 100%; height: auto; }
+    .err { color: #b71c1c; padding: 8px; white-space: pre-wrap; }
+  </style>
+  <script src="mermaid.min.js"></script>
+</head>
+<body>
+  <div id="out"></div>
+  <script>
+    // Called from DiagramView.xaml.cs via ExecuteScriptAsync("render(<json string>)")
+    mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', flowchart: { htmlLabels: true } });
+    let seq = 0;
+    window.render = async (text) => {
+      const out = document.getElementById('out');
+      if (!text) { out.innerHTML = ''; return; }
+      try {
+        const { svg } = await mermaid.render('d' + (++seq), text);
+        out.innerHTML = svg;
+      } catch (e) {
+        out.innerHTML = '';
+        const div = document.createElement('div');
+        div.className = 'err';
+        div.textContent = 'Diagram error: ' + e.message;
+        out.appendChild(div);
+      }
+    };
+  </script>
+</body>
+</html>

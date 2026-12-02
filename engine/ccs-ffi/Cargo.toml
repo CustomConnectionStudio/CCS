@@ -1,0 +1,17 @@
+[package]
+name = "ccs-ffi"
+description = "ccs_engine.dll – C ABI over the CCS engine for the WPF desktop app (JSON in, JSON out)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "ccs_engine"
+crate-type = ["cdylib"]
+
+[dependencies]
+ccs-engine = { path = "../ccs-engine" }
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,284 @@
+{
+  "how_to_read": "Form fields per process step, key = <diagramId>:<nodeId>. type: text | number | textarea | list (one value per line) | check. from = prefill source (run.<path> or fields.<path>). Guards and side effects for steps are in engine/ccs-engine/src/rules.rs.",
+  "side_tracks": {
+    "detailed:b3b": {
+      "diagram": "SP-01",
+      "start": "a3"
+    }
+  },
+  "steps": {
+    "detailed:a1": [
+      {
+        "name": "scope",
+        "type": "textarea",
+        "label": "Scope & phase",
+        "required": true,
+        "from": "scope"
+      }
+    ],
+    "detailed:a2": [
+      {
+        "name": "prj",
+        "type": "text",
+        "label": "Project code PRJ-# (may be blank)",
+        "from": "prj"
+      },
+      {
+        "name": "es",
+        "type": "text",
+        "label": "Phase code ES-#",
+        "required": true,
+        "from": "es"
+      }
+    ],
+    "detailed:a3": [
+      {
+        "name": "notes",
+        "type": "textarea",
+        "label": "Review notes"
+      }
+    ],
+    "detailed:a4": [
+      {
+        "name": "rfi",
+        "type": "text",
+        "label": "RFI # / question to PM",
+        "required": true
+      }
+    ],
+    "detailed:b1": [
+      {
+        "name": "drawing",
+        "type": "text",
+        "label": "Prelim SD number (Rev 0 – IFA)"
+      }
+    ],
+    "detailed:b2": [
+      {
+        "name": "quantity",
+        "type": "number",
+        "label": "Quantity",
+        "required": true,
+        "min": 1
+      }
+    ],
+    "detailed:b4": [
+      {
+        "name": "cover",
+        "type": "check",
+        "label": "Cover Page created",
+        "required": true
+      }
+    ],
+    "detailed:b5": [
+      {
+        "name": "sent_to",
+        "type": "text",
+        "label": "Sent for review to"
+      }
+    ],
+    "detailed:b6": [
+      {
+        "name": "revision",
+        "type": "text",
+        "label": "Revision note / number",
+        "required": true
+      }
+    ],
+    "detailed:b7": [
+      {
+        "name": "quantity",
+        "type": "number",
+        "label": "Quantity",
+        "required": true,
+        "min": 1,
+        "from": "fields.quantity"
+      }
+    ],
+    "detailed:b9": [
+      {
+        "name": "gp",
+        "type": "number",
+        "label": "GP from PM (%)",
+        "required": true,
+        "min": 0
+      }
+    ],
+    "detailed:b10": [
+      {
+        "name": "sap",
+        "type": "check",
+        "label": "Stock sizes checked in SAP",
+        "required": true
+      }
+    ],
+    "detailed:b11": [
+      {
+        "name": "buyout",
+        "type": "check",
+        "label": "Vendor buy-out list checked",
+        "required": true
+      }
+    ],
+    "detailed:b12": [
+      {
+        "name": "quoting",
+        "type": "text",
+        "label": "Quoting package ref / link",
+        "required": true
+      }
+    ],
+    "detailed:b13": [
+      {
+        "name": "package",
+        "type": "text",
+        "label": "Sent package ref / link"
+      }
+    ],
+    "detailed:c1": [
+      {
+        "name": "approval",
+        "type": "text",
+        "label": "Client-signed SD / PM e-mail (ref)",
+        "required": true
+      }
+    ],
+    "detailed:c2": [
+      {
+        "name": "comments",
+        "type": "textarea",
+        "label": "Comments addressed"
+      }
+    ],
+    "detailed:c3": [
+      {
+        "name": "notes",
+        "type": "textarea",
+        "label": "Self-check notes"
+      }
+    ],
+    "detailed:c4": [
+      {
+        "name": "notes",
+        "type": "textarea",
+        "label": "Model cross-check result"
+      }
+    ],
+    "detailed:c5": [
+      {
+        "name": "welds",
+        "type": "number",
+        "label": "Weld count (assembly level)",
+        "required": true,
+        "min": 0
+      }
+    ],
+    "detailed:c6": [
+      {
+        "name": "wps",
+        "type": "list",
+        "label": "WPS list (one per line)",
+        "from": "fields.wps"
+      }
+    ],
+    "detailed:c7": [
+      {
+        "name": "email",
+        "type": "text",
+        "label": "Advice e-mail sent to / ref",
+        "required": true
+      }
+    ],
+    "detailed:c8": [
+      {
+        "name": "recorded",
+        "type": "check",
+        "label": "WPS recorded on drawing & Cover Page",
+        "required": true
+      }
+    ],
+    "detailed:o1": [
+      {
+        "name": "ref",
+        "type": "text",
+        "label": "Production drawings Rev 1 link / folder",
+        "required": true
+      }
+    ],
+    "detailed:o2": [
+      {
+        "name": "single",
+        "type": "check",
+        "label": "DXF single files",
+        "required": true
+      },
+      {
+        "name": "nested",
+        "type": "check",
+        "label": "DXF nested files",
+        "required": true
+      }
+    ],
+    "detailed:o3": [
+      {
+        "name": "ref",
+        "type": "text",
+        "label": "DSTV NC1 link / folder",
+        "required": true
+      }
+    ],
+    "detailed:o4": [
+      {
+        "name": "links",
+        "type": "check",
+        "label": "Cover Page has WPS hyperlinks",
+        "required": true
+      }
+    ],
+    "detailed:e1": [
+      {
+        "name": "release",
+        "type": "text",
+        "label": "Release phase",
+        "required": true,
+        "from": "es"
+      }
+    ],
+    "detailed:e2": [
+      {
+        "name": "assemblies",
+        "type": "list",
+        "label": "Assembly IDs (one per line)",
+        "required": true
+      },
+      {
+        "name": "parts",
+        "type": "list",
+        "label": "Part IDs (one per line)"
+      }
+    ],
+    "SP-01:a3": [
+      {
+        "name": "notified",
+        "type": "text",
+        "label": "OEM notified (who / when)"
+      }
+    ],
+    "SP-01:a5": [
+      {
+        "name": "tally",
+        "type": "text",
+        "label": "Tally Spec-Non ref"
+      }
+    ],
+    "SP-01:a6": [
+      {
+        "name": "quantity",
+        "type": "number",
+        "label": "Quantity received from OEM",
+        "required": true,
+        "min": 1
+      }
+    ]
+  }
+}

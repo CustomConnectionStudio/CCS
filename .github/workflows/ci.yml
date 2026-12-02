@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  engine:
+    name: Rust engine (Linux)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: engine } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: clippy }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: engine }
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      - name: Docs are generated from process JSON
+        run: cargo run -q -p ccs-docs -- --check
+
+  windows:
+    name: Windows build (ccs-server.exe, ccs_engine.dll, WPF)
+    runs-on: windows-latest
+    needs: engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: engine }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "8.0.x" }
+
+      - name: Build engine (release)
+        working-directory: engine
+        run: cargo build --release -p ccs-server -p ccs-ffi
+
+      - name: .NET tests against the real ccs_engine.dll
+        working-directory: desktop
+        run: dotnet test Ccs.Engine.Tests -c Release
+
+      - name: Publish WPF app
+        working-directory: desktop
+        run: dotnet publish Ccs.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o ../dist/CCS-Desktop
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/CCS-Web | Out-Null
+          Copy-Item engine/target/release/ccs-server.exe dist/CCS-Web/
+          Copy-Item deploy/ccs-server.example.json dist/CCS-Web/ccs-server.json
+          Copy-Item deploy/README-web.txt dist/CCS-Web/README.txt
+          Copy-Item engine/target/release/ccs_engine.dll dist/CCS-Desktop/ -Force
+          Compress-Archive -Path dist/CCS-Web/* -DestinationPath dist/CCS-Web.zip
+          Compress-Archive -Path dist/CCS-Desktop/* -DestinationPath dist/CCS-Desktop.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ccs-windows
+          path: |
+            dist/CCS-Web.zip
+            dist/CCS-Desktop.zip
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/CCS-Web.zip
+            dist/CCS-Desktop.zip

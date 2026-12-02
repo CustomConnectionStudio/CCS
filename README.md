@@ -1,0 +1,27 @@
+# CCS – Project Life Cycle
+
+Guides every steel-detailing project phase through **Intake → Estimating → Production → Release**, following the process diagrams in [`docs/project_lifecycle.md`](docs/project_lifecycle.md). Project data lives in the project folders on the network drive.
+
+| Part | What | Deploy |
+|---|---|---|
+| **Engine** (`engine/`) | Rust: workflow rules, storage on the share, diagrams | inside the two apps |
+| **Web app** | `ccs-server.exe`, a single file with the UI embedded | unzip `CCS-Web.zip`, set the share in `ccs-server.json`, double-click |
+| **Desktop app** | WPF `CCS.exe` + `ccs_engine.dll` | unzip `CCS-Desktop.zip`, run `CCS.exe`, pick the share |
+
+No Docker, Node, database or .NET install is needed. Download both zips from the CI run or a GitHub Release.
+
+## How it works
+- Each phase is a folder: `<share>/<PRJ-#>/<ES-#>/`. Creating a phase creates the standard sub-folders (`process/folder_layout.json`).
+- Phase state is `<phase>/_ccs/lifecycle.json`. Released assembly/part IDs are in `<project>/_ccs/id-registry.json`.
+- The flow, the step forms and the folder tree are JSON in `process/`. Change them without touching code.
+- Web and desktop call the same engine methods, so they always behave the same.
+
+## Run the web app
+```text
+ccs-server.exe                                   uses ccs-server.json next to the exe
+ccs-server.exe --root \\fileserver\Projects      this PC only (http://127.0.0.1:8080)
+ccs-server.exe --root P:\Projects --host 0.0.0.0 whole office (http://<pc-name>:8080)
+```
+
+## Develop
+See [`devNotes.md`](devNotes.md): spec, plan, tasks, decisions, changelog, and the commands to build and test.

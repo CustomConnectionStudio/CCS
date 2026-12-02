@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Description>.NET wrapper over ccs_engine.dll (Rust engine, C ABI, JSON in / JSON out).</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(CcsEngineDll)" Condition="Exists('$(CcsEngineDll)')" Link="ccs_engine.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+</Project>

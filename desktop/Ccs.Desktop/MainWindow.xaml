@@ -1,0 +1,296 @@
+<Window x:Class="Ccs.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:Ccs.Desktop.ViewModels"
+        xmlns:views="clr-namespace:Ccs.Desktop.Views"
+        Title="CCS – Project Life Cycle" Width="1500" Height="950" MinWidth="1000" MinHeight="600"
+        Background="#F4F6F8" FontFamily="Segoe UI" FontSize="13">
+
+    <Window.Resources>
+        <!-- one input of a step form -->
+        <DataTemplate x:Key="FieldTemplate" DataType="{x:Type vm:FieldViewModel}">
+            <StackPanel>
+                <TextBlock Text="{Binding Label}" Visibility="{Binding IsText, Converter={StaticResource BoolToVis}}" />
+                <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"
+                         Visibility="{Binding IsText, Converter={StaticResource BoolToVis}}">
+                    <TextBox.Style>
+                        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsMultiline}" Value="True">
+                                    <Setter Property="AcceptsReturn" Value="True" />
+                                    <Setter Property="TextWrapping" Value="Wrap" />
+                                    <Setter Property="MinHeight" Value="54" />
+                                    <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBox.Style>
+                </TextBox>
+                <CheckBox Content="{Binding Label}" IsChecked="{Binding Checked}" Margin="0,2,0,8"
+                          Visibility="{Binding IsCheck, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- a pending step: red frame when ready, dashed when waiting for a parallel branch -->
+        <DataTemplate x:Key="StepTemplate" DataType="{x:Type vm:PendingStepViewModel}">
+            <Border BorderThickness="2" CornerRadius="6" Padding="10" Margin="0,0,0,10" Background="White">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="BorderBrush" Value="{StaticResource Current}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Ready}" Value="False">
+                                <Setter Property="BorderBrush" Value="#E0A0A0" />
+                                <Setter Property="Opacity" Value="0.75" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <Border Background="#F5F5F5" BorderBrush="#9E9E9E" BorderThickness="1" CornerRadius="8" Padding="6,0" Margin="0,0,6,0"
+                                Visibility="{Binding IsSideTrack, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding Track}" FontSize="11" />
+                        </Border>
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="360" />
+                    </StackPanel>
+                    <TextBlock Text="Waiting for parallel branches" Foreground="{StaticResource Muted}" FontSize="12">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Ready}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Button HorizontalAlignment="Left" Margin="0,2,0,6" Padding="6,2" BorderThickness="0" Cursor="Hand"
+                            Content="{Binding Evidence}" ToolTip="{Binding EvidencePath}"
+                            Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                            CommandParameter="{Binding EvidencePath}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="Background" Value="#FFF8E1" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding EvidenceFound}" Value="True">
+                                        <Setter Property="Background" Value="#E8F5E9" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Evidence}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource FieldTemplate}" />
+                    <ItemsControl ItemsSource="{Binding Choices}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:ChoiceViewModel}">
+                                <Button Content="{Binding Label}" Command="{Binding Command}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsPrimary}" Value="True">
+                                                    <Setter Property="Background" Value="{StaticResource Accent}" />
+                                                    <Setter Property="Foreground" Value="White" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- top bar -->
+        <Border DockPanel.Dock="Top" Background="{StaticResource Bar}" Padding="12,8">
+            <DockPanel>
+                <TextBlock Text="CCS – Project Life Cycle" Foreground="White" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Your name" Foreground="#90A4AE" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBox Text="{Binding User, UpdateSourceTrigger=LostFocus}" Width="140" Margin="0,0,12,0" />
+                    <Button Content="Refresh" Command="{Binding RefreshCommand}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="Project share:" Foreground="#90A4AE" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Text="{Binding Root}" Foreground="White" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <Button Content="Change…" Command="{Binding ChangeRootCommand}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- message bar -->
+        <Border DockPanel.Dock="Top" Padding="12,6">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Background" Value="#E8F5E9" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsError}" Value="True">
+                            <Setter Property="Background" Value="#FFEBEE" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Message}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+        </Border>
+
+        <TabControl Margin="10" Background="Transparent">
+            <!-- ================= Phases ================= -->
+            <TabItem Header="Phases">
+                <Grid Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="430" />
+                        <ColumnDefinition Width="6" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- left: new phase + list -->
+                    <DockPanel Grid.Column="0">
+                        <Border DockPanel.Dock="Top" Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="New phase" Style="{StaticResource H2}" />
+                                <TextBlock Text="Project location *" />
+                                <TextBox Text="{Binding NewLocation, UpdateSourceTrigger=PropertyChanged}" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition /><ColumnDefinition Width="10" /><ColumnDefinition />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Project code PRJ-# (may be blank)" />
+                                        <TextBox Text="{Binding NewPrj, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Phase code ES-# *" />
+                                        <TextBox Text="{Binding NewEs, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Text="Scope (optional)" />
+                                <TextBox Text="{Binding NewScope, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="40" />
+                                <Button Content="Create" Style="{StaticResource Primary}" HorizontalAlignment="Left" Command="{Binding CreateCommand}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Padding="0">
+                            <DataGrid ItemsSource="{Binding Runs}" SelectedItem="{Binding SelectedRow}" AutoGenerateColumns="False"
+                                      IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal" SelectionMode="Single"
+                                      BorderThickness="0" RowHeaderWidth="0" CanUserAddRows="False">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="ES-#" Binding="{Binding Es}" FontWeight="SemiBold" />
+                                    <DataGridTextColumn Header="PRJ-#" Binding="{Binding Prj}" />
+                                    <DataGridTextColumn Header="Phase" Binding="{Binding Phase}" />
+                                    <DataGridTextColumn Header="Current step" Binding="{Binding Current}" Width="*">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /></Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Border>
+                    </DockPanel>
+
+                    <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent" />
+
+                    <!-- right: selected phase -->
+                    <Grid Grid.Column="2" Visibility="{Binding HasRun, Converter={StaticResource BoolToVis}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding RunTitle}" Style="{StaticResource H2}" />
+                                <TextBlock Text="{Binding RunSubtitle}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" />
+                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                    <TextBlock Text="Folder: " VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding RunFolder}" FontFamily="Consolas" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <Button Content="Open folder" Command="{Binding OpenFolderCommand}" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding RunFacts}" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="400" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource Card}">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <StackPanel>
+                                        <TextBlock Text="To do" Style="{StaticResource H2}" />
+                                        <ItemsControl ItemsSource="{Binding Pending}" ItemTemplate="{StaticResource StepTemplate}" />
+                                        <TextBlock Text="Hand-offs to other teams" Style="{StaticResource H2}" Margin="0,8,0,4" />
+                                        <ItemsControl ItemsSource="{Binding Handoffs}" Foreground="{StaticResource Muted}" />
+                                        <TextBlock Text="History" Style="{StaticResource H2}" Margin="0,8,0,4" />
+                                        <ItemsControl ItemsSource="{Binding History}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type vm:HistoryRow}">
+                                                    <StackPanel Margin="0,0,0,6">
+                                                        <TextBlock Foreground="{StaticResource Muted}" FontSize="11">
+                                                            <Run Text="{Binding When, Mode=OneWay}" /> <Run Text="{Binding Who, Mode=OneWay}" /> <Run Text="{Binding Track, Mode=OneWay}" />
+                                                        </TextBlock>
+                                                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="11" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Border>
+                            <Border Grid.Column="2" Style="{StaticResource Card}">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
+                                        <TextBlock Text="Track " VerticalAlignment="Center" />
+                                        <ComboBox ItemsSource="{Binding Tracks}" SelectedItem="{Binding SelectedTrack}" Width="140" Margin="0,0,12,0" />
+                                        <TextBlock Text="Red border = current step · green = done · dashed = waiting"
+                                                   Foreground="{StaticResource Muted}" VerticalAlignment="Center" FontSize="11" />
+                                    </StackPanel>
+                                    <views:DiagramView Mermaid="{Binding RunDiagram}" />
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- ================= Released IDs ================= -->
+            <TabItem Header="Released IDs">
+                <Border Style="{StaticResource Card}" Margin="0,8,0,0" Padding="0">
+                    <DataGrid ItemsSource="{Binding Registry}" AutoGenerateColumns="False" IsReadOnly="True"
+                              HeadersVisibility="Column" BorderThickness="0" CanUserAddRows="False">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Project" Binding="{Binding Project}" />
+                            <DataGridTextColumn Header="ES-#" Binding="{Binding Es}" />
+                            <DataGridTextColumn Header="Kind" Binding="{Binding Kind}" />
+                            <DataGridTextColumn Header="ID" Binding="{Binding Id}" FontWeight="SemiBold" />
+                            <DataGridTextColumn Header="Released" Binding="{Binding Released}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Border>
+            </TabItem>
+
+            <!-- ================= Process ================= -->
+            <TabItem Header="Process">
+                <DockPanel Margin="0,8,0,0">
+                    <ComboBox DockPanel.Dock="Top" ItemsSource="{Binding ProcessDiagrams}" SelectedItem="{Binding SelectedProcessDiagram}"
+                              DisplayMemberPath="Title" Width="460" HorizontalAlignment="Left" Margin="0,0,0,8" />
+                    <Border Style="{StaticResource Card}">
+                        <views:DiagramView Mermaid="{Binding ProcessDiagram}" />
+                    </Border>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

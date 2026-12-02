@@ -1,0 +1,35 @@
+{
+  "how_to_read": "Folder layout of the project share (network drive). Placeholders: {prj} {es} {location}. projectFolder falls back to projectFolderNoPrj when PRJ-# is blank. Everything the app writes lives in the hidden _ccs folder; the rest are the team's working folders. 'evidence' maps a process step to the folder whose files prove the step (shown in the UI as a file count).",
+  "projectFolder": "{prj}",
+  "projectFolderNoPrj": "_NO-PRJ/{location}",
+  "phaseFolder": "{es}",
+  "appFolder": "_ccs",
+  "stateFile": "lifecycle.json",
+  "registryFile": "id-registry.json",
+  "subfolders": [
+    "01_Intake/RFI",
+    "02_Estimating/Shop Drawing Rev0 IFA",
+    "02_Estimating/Cover Page",
+    "02_Estimating/Quoting",
+    "03_Production/Shop Drawing Signed",
+    "03_Production/Drawings Rev1 IFF",
+    "03_Production/DXF/Single",
+    "03_Production/DXF/Nested",
+    "03_Production/NC1",
+    "03_Production/Cover Page",
+    "03_Production/WPS",
+    "04_Release"
+  ],
+  "evidence": {
+    "detailed:a4": { "dir": "01_Intake/RFI" },
+    "detailed:b1": { "dir": "02_Estimating/Shop Drawing Rev0 IFA", "ext": [".pdf", ".dwg"] },
+    "detailed:b4": { "dir": "02_Estimating/Cover Page" },
+    "detailed:b12": { "dir": "02_Estimating/Quoting" },
+    "detailed:c1": { "dir": "03_Production/Shop Drawing Signed" },
+    "detailed:c6": { "dir": "03_Production/WPS" },
+    "detailed:o1": { "dir": "03_Production/Drawings Rev1 IFF", "ext": [".pdf", ".dwg"] },
+    "detailed:o2": { "dir": "03_Production/DXF", "ext": [".dxf"], "recursive": true },
+    "detailed:o3": { "dir": "03_Production/NC1", "ext": [".nc1", ".nc"] },
+    "detailed:o4": { "dir": "03_Production/Cover Page" }
+  }
+}

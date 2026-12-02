@@ -1,0 +1,16 @@
+# Rust
+engine/target/
+
+# .NET
+desktop/**/bin/
+desktop/**/obj/
+*.user
+.vs/
+
+# build output
+dist/
+
+# runtime
+*.tmp
+.DS_Store
+Thumbs.db

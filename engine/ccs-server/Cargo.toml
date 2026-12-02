@@ -1,0 +1,19 @@
+[package]
+name = "ccs-server"
+description = "CCS web app: one executable serving the web UI and the JSON API. No Docker, Node or .NET needed."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "ccs-server"
+path = "src/main.rs"
+
+[dependencies]
+ccs-engine = { path = "../ccs-engine" }
+serde.workspace = true
+serde_json.workspace = true
+tiny_http = "0.12"
+
+[dev-dependencies]
+tempfile = "3"
