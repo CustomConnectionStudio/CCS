@@ -7,7 +7,7 @@
     <Version>0.1.0</Version>
     <Company>Custom Connection Studio</Company>
     <Product>CCS</Product>
-    <!-- Native engine built by `cargo build --release` in /engine. Override with -p:CcsEngineDll=... -->
+    <!-- Native engine from the Rust release build in /engine (cargo build, release profile). Override with /p:CcsEngineDll=path -->
     <CcsEngineDll Condition="'$(CcsEngineDll)' == ''">$(MSBuildThisFileDirectory)..\engine\target\release\ccs_engine.dll</CcsEngineDll>
   </PropertyGroup>
 </Project>
