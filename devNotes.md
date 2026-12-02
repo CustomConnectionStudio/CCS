@@ -452,6 +452,7 @@ P-1 real folder tree ─▶ M-1, R-1, N-1
 ## 8. Changelog
 
 ### Unreleased
+- [Build] Unified default Cargo, Visual Studio, standalone engine scripts and CI packaging output under the repository-root `_Build`.
 - [Build] Added a repository-root Windows build that writes Web, Model3D, Engine and ProjectDesktop outputs and intermediates under `_Build`.
 - [Platform] Separated the Web server into `web/server` with its own Cargo manifest and lockfile. Web, Desktop, and workflow Engine build independently.
 - [Review] Added PdfCraft document structure inspection on the web project phase page, with a separate Windows build/install script. Desktop continues to use the bundled SolidCraft CLI for STEP model exchange.

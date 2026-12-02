@@ -7,7 +7,7 @@ $target = 'x86_64-pc-windows-msvc'
 & git -C $repo submodule update --init --recursive --depth 1 -- third_party/pdfcraft
 if ($LASTEXITCODE -ne 0) { throw 'Could not initialize PdfCraft.' }
 
-if (-not $CargoTargetDirectory) { $CargoTargetDirectory = Join-Path $repo 'third_party/pdfcraft/target' }
+if (-not $CargoTargetDirectory) { $CargoTargetDirectory = Join-Path $repo '_Build/.intermediate/pdfcraft' }
 Push-Location (Join-Path $repo 'third_party/pdfcraft')
 try {
     & cargo build --locked --release --target-dir $CargoTargetDirectory --target $target -p pdfcraft-cli --bin pdfcraft-cli --no-default-features

@@ -53,3 +53,5 @@ Install Git, the .NET 8 SDK, rustup, and Visual Studio Build Tools with MSVC x64
 | `_Build/.intermediate/` | Cargo and .NET intermediate build files. |
 
 Use `-Component Web`, `Model3D`, `Engine` or `ProjectDesktop` to build one component. Rebuilding Web preserves any existing `_Build/Web/ccs-server.json`.
+
+Visual Studio and direct .NET builds use `_Build/.intermediate/dotnet`. Direct Cargo builds launched from the repository use `_Build/.intermediate/cargo`. The standalone model build script publishes to `_Build/Model3D` by default, and the PdfCraft script stores its Cargo output in `_Build/.intermediate/pdfcraft`.
