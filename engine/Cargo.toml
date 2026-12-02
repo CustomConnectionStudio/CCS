@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["ccs-engine", "ccs-server", "ccs-ffi", "ccs-docs"]
+members = ["ccs-engine", "ccs-ffi", "ccs-docs"]
 
 [workspace.package]
 version = "0.1.0"

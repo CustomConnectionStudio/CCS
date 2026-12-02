@@ -6,10 +6,10 @@ use std::path::Path;
 use tiny_http::{Header, Response};
 
 const FILES: &[(&str, &[u8])] = &[
-    ("/index.html", include_bytes!("../../../web/index.html")),
-    ("/app.js", include_bytes!("../../../web/app.js")),
-    ("/style.css", include_bytes!("../../../web/style.css")),
-    ("/vendor/mermaid.min.js", include_bytes!("../../../web/vendor/mermaid.min.js")),
+    ("/index.html", include_bytes!("../../index.html")),
+    ("/app.js", include_bytes!("../../app.js")),
+    ("/style.css", include_bytes!("../../style.css")),
+    ("/vendor/mermaid.min.js", include_bytes!("../../vendor/mermaid.min.js")),
 ];
 
 fn mime(path: &str) -> &'static str {

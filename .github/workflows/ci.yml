@@ -23,10 +23,23 @@ jobs:
       - name: Docs are generated from process JSON
         run: cargo run -q -p ccs-docs -- --check
 
+  web:
+    name: Web app (Linux)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web/server } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: clippy }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: web/server }
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+
   windows:
     name: Windows build (ccs-server.exe, ccs_engine.dll, WPF)
     runs-on: windows-latest
-    needs: engine
+    needs: [engine, web]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -37,7 +50,11 @@ jobs:
 
       - name: Build engine (release)
         working-directory: engine
-        run: cargo build --release -p ccs-server -p ccs-ffi
+        run: cargo build --locked --release -p ccs-ffi
+
+      - name: Build web server (release)
+        working-directory: web/server
+        run: cargo build --locked --release
 
       - name: .NET tests against the real ccs_engine.dll
         working-directory: desktop
@@ -54,9 +71,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist/CCS-Web | Out-Null
-          Copy-Item engine/target/release/ccs-server.exe dist/CCS-Web/
-          Copy-Item deploy/ccs-server.example.json dist/CCS-Web/ccs-server.json
-          Copy-Item deploy/README-web.txt dist/CCS-Web/README.txt
+          Copy-Item web/server/target/release/ccs-server.exe dist/CCS-Web/
+          Copy-Item web/deploy/ccs-server.example.json dist/CCS-Web/ccs-server.json
+          Copy-Item web/deploy/README-web.txt dist/CCS-Web/README.txt
           Copy-Item engine/target/release/ccs_engine.dll dist/CCS-Desktop/ -Force
           Compress-Archive -Path dist/CCS-Web/* -DestinationPath dist/CCS-Web.zip
           Compress-Archive -Path dist/CCS-Desktop/* -DestinationPath dist/CCS-Desktop.zip

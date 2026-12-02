@@ -28,3 +28,13 @@ ccs-server.exe --root P:\Projects --host 0.0.0.0 whole office (http://<pc-name>:
 
 ## Develop
 See [`devNotes.md`](devNotes.md): spec, plan, tasks, decisions, changelog, and the commands to build and test.
+
+## Build projects separately
+
+| Project | Entry point | Build |
+|---|---|---|
+| Web | `web/server/Cargo.toml` embeds the UI from `web/` | `cargo build --locked --release --manifest-path web/server/Cargo.toml` |
+| Desktop model workspace | `desktop/CCS.ModelPreview/src/CCS.csproj` | On Windows, run `desktop/CCS.ModelPreview/Build_CCS.ps1` to package SolidCraft with the WPF app. |
+| Shared workflow engine | `engine/Cargo.toml` | `cargo build --locked --workspace --manifest-path engine/Cargo.toml` |
+
+For Web drawing inspection on Windows, install the pinned PdfCraft CLI beside the Web server with `tools/Build-PdfReview.ps1`. The platform desktop shell remains buildable via `desktop/CCS.Desktop.sln`.
