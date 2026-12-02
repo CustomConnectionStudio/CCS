@@ -9,7 +9,7 @@
 //!  * term node     = passed automatically; a term node without outgoing flow ends the track
 
 use crate::error::{EngineError, Result};
-use crate::process::{Definitions, Diagram, FieldDef};
+use crate::process::{Definitions, Diagram, FieldDef, REVIEW_DIAGRAM};
 use crate::rules;
 use crate::run::*;
 use serde::{Deserialize, Serialize};
@@ -57,6 +57,7 @@ pub enum Effect {
     RegisterIds { key: String, assemblies: Vec<String>, parts: Vec<String> },
     Handoff { to: String, label: String },
     SideTrackStarted { track: String, diagram: String },
+    ReviewStarted { track: String, review: String },
     Completed,
 }
 
@@ -81,10 +82,15 @@ pub struct Pending {
     pub diagram: String,
     pub node: crate::process::Node,
     pub ready: bool,
+    /// "ai" for steps only the AI review worker may complete, else "person".
+    pub actor: &'static str,
     pub choices: Option<Vec<String>>,
     pub fields: Vec<FieldDef>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub evidence: Option<Value>,
+    /// Gate steps: AI reviews still open (labels). Completing needs them done or a waiver.
+    #[serde(rename = "reviewsOpen", skip_serializing_if = "Vec::is_empty")]
+    pub reviews_open: Vec<String>,
 }
 
 /// Can `from` reach `to` along flow edges without passing through `to` first?
@@ -141,6 +147,7 @@ pub fn create_run(defs: &Definitions, id: String, input: NewRun, at: &str) -> Re
             status: TrackStatus::Active,
             started_at: Some(at.into()),
             ended_at: None,
+            context: None,
         }],
         history: vec![],
         handoffs: vec![],
@@ -163,9 +170,11 @@ pub fn pending_steps(defs: &Definitions, run: &Run) -> Result<Vec<Pending>> {
                 diagram: t.diagram.clone(),
                 node: node.clone(),
                 ready: is_ready(dg, t, id),
+                actor: actor_of(&node.kind),
                 choices: (node.kind == "dec").then(|| dg.flow_out(id).filter_map(|e| e.condition.clone()).collect()),
                 fields: defs.forms.fields(&t.diagram, id).to_vec(),
                 evidence: None,
+                reviews_open: open_reviews(defs, run, &format!("{}:{id}", t.diagram)).into_iter().map(|(_, l)| l).collect(),
             });
         }
     }
@@ -228,6 +237,35 @@ pub fn normalise(fields: &[FieldDef], data: &Map<String, Value>) -> Result<Map<S
     Ok(out)
 }
 
+/// User names starting with this prefix are the AI review worker (e.g. "ai:copilot").
+pub const AI_USER_PREFIX: &str = "ai:";
+
+fn actor_of(kind: &str) -> &'static str {
+    if kind == "ai" { "ai" } else { "person" }
+}
+
+/// AI steps only by the AI worker; every other step only by a person (FR-016).
+fn check_actor(kind: &str, user: Option<&str>) -> Result<()> {
+    let is_ai_user = user.is_some_and(|u| u.starts_with(AI_USER_PREFIX));
+    match (kind == "ai", is_ai_user) {
+        (true, false) => Err(EngineError::validation("This step is done by the AI review. A person cannot complete it.")),
+        (false, true) => Err(EngineError::validation("The AI may only complete its own review steps.")),
+        _ => Ok(()),
+    }
+}
+
+/// Reviews a gate step waits for that are not finished yet (review id + label).
+pub fn open_reviews(defs: &Definitions, run: &Run, step_key: &str) -> Vec<(String, String)> {
+    let Some(ids) = defs.forms.review_gates.get(step_key) else { return vec![] };
+    ids.iter()
+        .filter_map(|id| {
+            // the latest track for this review decides
+            let t = run.tracks.iter().rev().find(|t| t.context.as_ref().and_then(|c| c["review"].as_str()) == Some(id))?;
+            (t.status != TrackStatus::Done).then(|| (id.clone(), t.context.as_ref().and_then(|c| c["label"].as_str()).unwrap_or(id).to_string()))
+        })
+        .collect()
+}
+
 fn invalid(fd: &FieldDef) -> EngineError {
     EngineError::validation(format!("\"{}\" is not valid.", fd.label))
 }
@@ -264,7 +302,23 @@ pub fn complete(defs: &Definitions, run_in: &Run, action: &Action, registry: &[I
         return Err(EngineError::validation("This step is waiting for parallel branches to finish."));
     }
     let key = format!("{diagram_id}:{}", node.id);
-    let data = normalise(defs.forms.fields(&diagram_id, &node.id), &action.data)?;
+    check_actor(&node.kind, action.user.as_deref())?;
+    let mut data = normalise(defs.forms.fields(&diagram_id, &node.id), &action.data)?;
+
+    // Gate: outputs must be AI-reviewed before they leave (or a person writes why not).
+    let open = open_reviews(defs, &run, &key);
+    if !open.is_empty() {
+        let waiver = action.data.get("reviewWaiver").and_then(Value::as_str).map(str::trim).unwrap_or_default();
+        if waiver.is_empty() {
+            let names: Vec<&str> = open.iter().map(|(_, l)| l.as_str()).collect();
+            return Err(EngineError::validation(format!(
+                "AI review not finished: {}. Finish the review, or give a waiver reason (reviewWaiver).",
+                names.join("; ")
+            )));
+        }
+        data.insert("reviewWaiver".into(), Value::String(waiver.to_string()));
+        data.insert("waivedReviews".into(), Value::Array(open.iter().map(|(id, _)| Value::String(id.clone())).collect()));
+    }
     let mut effects = vec![];
 
     let next: Vec<String> = if node.kind == "dec" {
@@ -329,12 +383,36 @@ pub fn complete(defs: &Definitions, run_in: &Run, action: &Action, registry: &[I
                 status: TrackStatus::Active,
                 started_at: Some(at.into()),
                 ended_at: None,
+                context: None,
             });
             effects.push(Effect::SideTrackStarted { track: sid, diagram: side.diagram.clone() });
         } else {
             run.handoffs.push(Handoff { at: at.into(), from: node.id.clone(), to: target.id.clone(), label: target.label.clone(), reference: data.clone() });
             effects.push(Effect::Handoff { to: target.id.clone(), label: target.label.clone() });
         }
+    }
+
+    if let Some(trig) = defs.forms.review_triggers.get(&key) {
+        let review_dg = defs.process.diagram(REVIEW_DIAGRAM)?;
+        let start = review_dg
+            .nodes
+            .iter()
+            .find(|n| n.kind == "term" && !review_dg.edges.iter().any(|e| e.to == n.id && e.is_flow()))
+            .ok_or_else(|| EngineError::validation("Review diagram has no start node."))?;
+        let n = run.tracks.iter().filter(|t| t.diagram == REVIEW_DIAGRAM).count() + 1;
+        let tid = format!("AI-{}-{n}", trig.review);
+        run.tracks.push(Track {
+            id: tid.clone(),
+            diagram: REVIEW_DIAGRAM.into(),
+            active: vec![start.id.clone()],
+            status: TrackStatus::Active,
+            started_at: Some(at.into()),
+            ended_at: None,
+            context: Some(serde_json::json!({ "review": trig.review, "label": trig.label, "dirs": trig.dirs, "triggeredBy": key })),
+        });
+        let new_ti = run.tracks.len() - 1;
+        auto_advance(review_dg, &mut run, new_ti, at);
+        effects.push(Effect::ReviewStarted { track: tid, review: trig.review.clone() });
     }
 
     let t = &mut run.tracks[ti];

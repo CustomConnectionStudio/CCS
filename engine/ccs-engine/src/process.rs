@@ -122,10 +122,31 @@ pub struct SideTrack {
     pub start: String,
 }
 
+/// Completing the step starts an AI review track (diagram SP-08) for one output.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct ReviewTrigger {
+    /// Review id, referenced by `review_gates` (e.g. "prelim-sd").
+    pub review: String,
+    /// What is reviewed, shown to people and to the AI.
+    pub label: String,
+    /// Folders (relative to the phase) holding the output.
+    #[serde(default)]
+    pub dirs: Vec<String>,
+}
+
+/// Diagram used for AI review tracks.
+pub const REVIEW_DIAGRAM: &str = "SP-08";
+
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Forms {
     #[serde(default)]
     pub side_tracks: BTreeMap<String, SideTrack>,
+    /// step key -> review started when that step completes
+    #[serde(default)]
+    pub review_triggers: BTreeMap<String, ReviewTrigger>,
+    /// step key -> review ids that must be finished (or waived) before the step completes
+    #[serde(default)]
+    pub review_gates: BTreeMap<String, Vec<String>>,
     pub steps: BTreeMap<String, Vec<FieldDef>>,
 }
 

@@ -9,6 +9,7 @@
 1. After a revision (2.c) the flow continues to quoting (2.d) once quantity is available; it does not loop back to review.
 2. When quantity is missing (2.a), the drawing proceeds with Qty=1 + 'TBD' while the OEM take-off runs in parallel; the quantity is applied at 2.c.ii.
 3. When a WPS is missing, after the advice e-mail reply the flow returns to WPS matching (3.b.ii).
+4. AI review (SP-08) runs as a parallel track. It starts when a step listed in step_forms.json › review_triggers completes. The main flow does not wait, except at the gate steps in review_gates (2.e send package, 4 release), which need the review finished or a written waiver.
 
 ## OVERALL PROCESS – PROJECT LIFE CYCLE
 
@@ -39,6 +40,7 @@ flowchart LR
     classDef term fill:#263238,stroke:#263238,color:#fff
     classDef ext fill:#F5F5F5,stroke:#757575,stroke-dasharray:5 5
     classDef phase fill:#FFFFFF,stroke:#37474F,text-align:left
+    classDef ai fill:#EDE7F6,stroke:#4527A0,stroke-dasharray:3 3
     class n_S,n_E term
     class n_SA,n_OEM,n_PM ext
     class n_P1,n_P2,n_P3,n_P4 phase
@@ -169,6 +171,7 @@ flowchart TD
     classDef term fill:#263238,stroke:#263238,color:#fff
     classDef ext fill:#F5F5F5,stroke:#757575,stroke-dasharray:5 5
     classDef phase fill:#FFFFFF,stroke:#37474F,text-align:left
+    classDef ai fill:#EDE7F6,stroke:#4527A0,stroke-dasharray:3 3
     class n_a1,n_a2,n_a3,n_a4 p1
     class n_b2,n_b3,n_b4,n_b5,n_b6,n_b7,n_b8,n_b10,n_b11,n_b12,n_b13,n_b14 p2
     class n_c1,n_c2,n_c3,n_c4,n_c5,n_c6,n_c7,n_c8 p3
@@ -213,6 +216,7 @@ flowchart TD
     classDef term fill:#263238,stroke:#263238,color:#fff
     classDef ext fill:#F5F5F5,stroke:#757575,stroke-dasharray:5 5
     classDef phase fill:#FFFFFF,stroke:#37474F,text-align:left
+    classDef ai fill:#EDE7F6,stroke:#4527A0,stroke-dasharray:3 3
     class n_a1,n_a2,n_a3,n_a4,n_a5,n_a7 p2
     class n_d1,n_d2 dec
     class n_s,n_e term
@@ -245,6 +249,7 @@ flowchart TD
     classDef term fill:#263238,stroke:#263238,color:#fff
     classDef ext fill:#F5F5F5,stroke:#757575,stroke-dasharray:5 5
     classDef phase fill:#FFFFFF,stroke:#37474F,text-align:left
+    classDef ai fill:#EDE7F6,stroke:#4527A0,stroke-dasharray:3 3
     class n_a1,n_a2,n_a3 p2
     class n_d1,n_d2 dec
     class n_s,n_e term
@@ -280,6 +285,7 @@ flowchart TD
     classDef term fill:#263238,stroke:#263238,color:#fff
     classDef ext fill:#F5F5F5,stroke:#757575,stroke-dasharray:5 5
     classDef phase fill:#FFFFFF,stroke:#37474F,text-align:left
+    classDef ai fill:#EDE7F6,stroke:#4527A0,stroke-dasharray:3 3
     class n_a0,n_a1,n_a2,n_a3,n_a4 p2
     class n_d1 dec
     class n_s,n_e term
@@ -319,6 +325,7 @@ flowchart TD
     classDef term fill:#263238,stroke:#263238,color:#fff
     classDef ext fill:#F5F5F5,stroke:#757575,stroke-dasharray:5 5
     classDef phase fill:#FFFFFF,stroke:#37474F,text-align:left
+    classDef ai fill:#EDE7F6,stroke:#4527A0,stroke-dasharray:3 3
     class n_a1,n_a2,n_a3,n_a4,n_a5,n_a6 p3
     class n_d1,n_d2 dec
     class n_s,n_e term
@@ -352,6 +359,7 @@ flowchart TD
     classDef term fill:#263238,stroke:#263238,color:#fff
     classDef ext fill:#F5F5F5,stroke:#757575,stroke-dasharray:5 5
     classDef phase fill:#FFFFFF,stroke:#37474F,text-align:left
+    classDef ai fill:#EDE7F6,stroke:#4527A0,stroke-dasharray:3 3
     class n_a1,n_a2,n_a3,n_a5 p3
     class n_d1 dec
     class n_s,n_e term
@@ -392,6 +400,7 @@ flowchart TD
     classDef term fill:#263238,stroke:#263238,color:#fff
     classDef ext fill:#F5F5F5,stroke:#757575,stroke-dasharray:5 5
     classDef phase fill:#FFFFFF,stroke:#37474F,text-align:left
+    classDef ai fill:#EDE7F6,stroke:#4527A0,stroke-dasharray:3 3
     class n_a0,n_o1,n_o2,n_o3,n_o4,n_a9 p3
     class n_s,n_e term
 ```
@@ -421,6 +430,44 @@ flowchart TD
     classDef term fill:#263238,stroke:#263238,color:#fff
     classDef ext fill:#F5F5F5,stroke:#757575,stroke-dasharray:5 5
     classDef phase fill:#FFFFFF,stroke:#37474F,text-align:left
+    classDef ai fill:#EDE7F6,stroke:#4527A0,stroke-dasharray:3 3
     class n_a1,n_a2,n_a3,n_a4 p4
     class n_s,n_e term
+```
+
+## SP-08  AI REVIEW OF AN OUTPUT (parallel track)
+
+```mermaid
+flowchart TD
+    n_s(["Output ready<br/>(trigger step done)"])
+    n_a1["Collect inputs<br/>(phase data, scope, RFI,<br/>model summary, notes)"]
+    n_a2["AI review of the output<br/>(findings: page, reason, source)"]
+    n_d1{"Any<br/>findings?"}
+    n_a3["Checker accepts / rejects<br/>each finding"]
+    n_a4["Accepted → markups on the output<br/>Rejected → note 'not an issue'"]
+    n_d2{"Blocking findings<br/>still open?"}
+    n_a5["Fix the output<br/>(in the main flow)"]
+    n_e(["Review passed<br/>→ gate opens"])
+    n_s --> n_a1
+    n_a1 --> n_a2
+    n_a2 --> n_d1
+    n_d1 -->|No| n_e
+    n_d1 -->|Yes| n_a3
+    n_a3 --> n_a4
+    n_a4 --> n_d2
+    n_d2 -->|No| n_e
+    n_d2 -->|Yes| n_a5
+    n_a5 -.-> n_a2
+    classDef p1 fill:#E3F2FD,stroke:#1565C0
+    classDef p2 fill:#FFF3E0,stroke:#E65100
+    classDef p3 fill:#E8F5E9,stroke:#2E7D32
+    classDef p4 fill:#F3E5F5,stroke:#6A1B9A
+    classDef dec fill:#FFFDE7,stroke:#F9A825
+    classDef term fill:#263238,stroke:#263238,color:#fff
+    classDef ext fill:#F5F5F5,stroke:#757575,stroke-dasharray:5 5
+    classDef phase fill:#FFFFFF,stroke:#37474F,text-align:left
+    classDef ai fill:#EDE7F6,stroke:#4527A0,stroke-dasharray:3 3
+    class n_d1,n_d2 dec
+    class n_s,n_e term
+    class n_a1,n_a2 ai
 ```

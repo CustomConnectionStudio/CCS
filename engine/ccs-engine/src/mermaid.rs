@@ -7,7 +7,7 @@ use crate::run::Run;
 use crate::workflow::is_ready;
 use std::collections::BTreeMap;
 
-pub const CLASS_DEFS: [(&str, &str); 8] = [
+pub const CLASS_DEFS: [(&str, &str); 9] = [
     ("p1", "fill:#E3F2FD,stroke:#1565C0"),
     ("p2", "fill:#FFF3E0,stroke:#E65100"),
     ("p3", "fill:#E8F5E9,stroke:#2E7D32"),
@@ -16,6 +16,7 @@ pub const CLASS_DEFS: [(&str, &str); 8] = [
     ("term", "fill:#263238,stroke:#263238,color:#fff"),
     ("ext", "fill:#F5F5F5,stroke:#757575,stroke-dasharray:5 5"),
     ("phase", "fill:#FFFFFF,stroke:#37474F,text-align:left"),
+    ("ai", "fill:#EDE7F6,stroke:#4527A0,stroke-dasharray:3 3"),
 ];
 
 pub const STYLE_READY: &str = "stroke:#D32F2F,stroke-width:4px";

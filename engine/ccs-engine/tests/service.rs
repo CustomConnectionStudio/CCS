@@ -90,11 +90,11 @@ fn release_writes_project_registry_and_blocks_reuse_in_next_phase() {
             ("a1", json!({"data": {"scope": "s"}})), ("a2", json!({"data": {"prj": "PRJ-1", "es": es}})), ("a3", json!({})), ("d1", json!({"choice": "Yes"})),
             ("b1", json!({})), ("d2", json!({"choice": "Yes"})), ("b2", json!({"data": {"quantity": 2}})), ("b4", json!({"data": {"cover": true}})), ("b5", json!({})),
             ("d3", json!({"choice": "No"})), ("b9", json!({"data": {"gp": 12}})), ("b10", json!({"data": {"sap": true}})), ("b11", json!({"data": {"buyout": true}})),
-            ("b12", json!({"data": {"quoting": "Q"}})), ("b13", json!({})), ("b14", json!({})),
+            ("b12", json!({"data": {"quoting": "Q"}})), ("b13", json!({"data": {"reviewWaiver": "test"}})), ("b14", json!({})),
             ("c1", json!({"data": {"approval": "ok"}})), ("d5", json!({"choice": "No"})), ("c3", json!({})), ("d6", json!({"choice": "No"})),
             ("c5", json!({"data": {"welds": 1}})), ("c6", json!({"data": {"wps": "W1"}})), ("d7", json!({"choice": "Yes"})), ("c8", json!({"data": {"recorded": true}})), ("c9", json!({})),
             ("o1", json!({"data": {"ref": "x"}})), ("o2", json!({"data": {"single": true, "nested": true}})), ("o3", json!({"data": {"ref": "y"}})), ("o4", json!({"data": {"links": true}})),
-            ("e1", json!({"data": {"release": es}})),
+            ("e1", json!({"data": {"release": es, "reviewWaiver": "test"}})),
         ];
         for (n, x) in steps {
             go(&svc, &id, n, x);

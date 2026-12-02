@@ -1,5 +1,5 @@
 {
-  "how_to_read": "Form fields per process step, key = <diagramId>:<nodeId>. type: text | number | textarea | list (one value per line) | check. from = prefill source (run.<path> or fields.<path>). Guards and side effects for steps are in engine/ccs-engine/src/rules.rs.",
+  "how_to_read": "Form fields per process step, key = <diagramId>:<nodeId>. type: text | number | textarea | list (one value per line) | check. from = prefill source (run.<path> or fields.<path>). Guards and side effects for steps are in engine/ccs-engine/src/rules.rs. review_triggers: completing the step starts an AI review track (SP-08) for the named output. review_gates: the step needs those reviews finished, or a waiver reason (field reviewWaiver).",
   "side_tracks": {
     "detailed:b3b": {
       "diagram": "SP-01",
@@ -279,6 +279,79 @@
         "required": true,
         "min": 1
       }
+    ],
+    "SP-08:a2": [
+      {
+        "name": "findings",
+        "type": "number",
+        "label": "Findings raised",
+        "min": 0
+      },
+      {
+        "name": "summary",
+        "type": "textarea",
+        "label": "Review summary"
+      }
+    ],
+    "SP-08:a3": [
+      {
+        "name": "accepted",
+        "type": "number",
+        "label": "Findings accepted",
+        "required": true,
+        "min": 0
+      },
+      {
+        "name": "rejected",
+        "type": "number",
+        "label": "Findings rejected",
+        "required": true,
+        "min": 0
+      }
+    ],
+    "SP-08:a5": [
+      {
+        "name": "fix",
+        "type": "textarea",
+        "label": "What was fixed",
+        "required": true
+      }
+    ]
+  },
+  "review_triggers": {
+    "detailed:b4": {
+      "review": "prelim-sd",
+      "label": "Prelim Shop Drawing Rev 0 + Cover Page",
+      "dirs": [
+        "02_Estimating/Shop Drawing Rev0 IFA",
+        "02_Estimating/Cover Page"
+      ]
+    },
+    "detailed:b12": {
+      "review": "quoting",
+      "label": "Quoting package",
+      "dirs": [
+        "02_Estimating/Quoting"
+      ]
+    },
+    "detailed:c9": {
+      "review": "production",
+      "label": "Production package Rev 1 (drawings, DXF, NC1, Cover Page)",
+      "dirs": [
+        "03_Production/Drawings Rev1 IFF",
+        "03_Production/DXF",
+        "03_Production/NC1",
+        "03_Production/Cover Page"
+      ]
+    }
+  },
+  "review_gates": {
+    "detailed:b13": [
+      "prelim-sd",
+      "quoting"
+    ],
+    "detailed:e1": [
+      "production"
     ]
   }
 }

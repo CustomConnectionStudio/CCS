@@ -59,3 +59,7 @@ code.copy { cursor: copy; }
 .evidence.ok { background: #e8f5e9; }
 a.button { display: inline-block; padding: .15rem .6rem; border: 1px solid var(--accent); border-radius: 6px; color: var(--accent); text-decoration: none; font-size: .85rem; }
 a.button:hover { background: #e3f2fd; }
+
+.step.ai { border: 2px dashed #4527a0; border-radius: 8px; padding: .7rem; margin-bottom: .8rem; background: #f7f4fd; }
+.pill.ai { background: #ede7f6; color: #4527a0; }
+.gate { background: #fff3e0; border-radius: 6px; padding: .4rem .5rem; margin: .3rem 0; }

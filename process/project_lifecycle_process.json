@@ -20,7 +20,9 @@
     "dec": "decision (outgoing edges carry the condition)",
     "doc": "document / input / output file",
     "ext": "other team, separate flow (outside this process)",
-    "database": "data store"
+    "database": "data store",
+    "ai": "step done by the AI review worker (never by a person)",
+    "task": "step done by a person inside a sub-process (no phase colour)"
   },
   "sub_process_index": {
     "SP-01": "2.a Quantity & OEM take-off",
@@ -29,12 +31,14 @@
     "SP-04": "3.a Receiving approved shop drawing",
     "SP-05": "3.b WPS assignment",
     "SP-06": "3.c Production package generation",
-    "SP-07": "4 Release"
+    "SP-07": "4 Release",
+    "SP-08": "AI review of an output (parallel track, started by a review trigger)"
   },
   "interpretation_notes": [
     "After a revision (2.c) the flow continues to quoting (2.d) once quantity is available; it does not loop back to review.",
     "When quantity is missing (2.a), the drawing proceeds with Qty=1 + 'TBD' while the OEM take-off runs in parallel; the quantity is applied at 2.c.ii.",
-    "When a WPS is missing, after the advice e-mail reply the flow returns to WPS matching (3.b.ii)."
+    "When a WPS is missing, after the advice e-mail reply the flow returns to WPS matching (3.b.ii).",
+    "AI review (SP-08) runs as a parallel track. It starts when a step listed in step_forms.json › review_triggers completes. The main flow does not wait, except at the gate steps in review_gates (2.e send package, 4 release), which need the review finished or a written waiver."
   ],
   "diagrams": [
     {
@@ -1380,6 +1384,105 @@
         {
           "from": "a4",
           "to": "e"
+        }
+      ]
+    },
+    {
+      "id": "SP-08",
+      "title": "SP-08  AI REVIEW OF AN OUTPUT (parallel track)",
+      "nodes": [
+        {
+          "id": "s",
+          "type": "term",
+          "label": "Output ready\n(trigger step done)"
+        },
+        {
+          "id": "a1",
+          "type": "ai",
+          "label": "Collect inputs\n(phase data, scope, RFI,\nmodel summary, notes)"
+        },
+        {
+          "id": "a2",
+          "type": "ai",
+          "label": "AI review of the output\n(findings: page, reason, source)"
+        },
+        {
+          "id": "d1",
+          "type": "dec",
+          "label": "Any\nfindings?"
+        },
+        {
+          "id": "a3",
+          "type": "task",
+          "label": "Checker accepts / rejects\neach finding"
+        },
+        {
+          "id": "a4",
+          "type": "task",
+          "label": "Accepted → markups on the output\nRejected → note 'not an issue'"
+        },
+        {
+          "id": "d2",
+          "type": "dec",
+          "label": "Blocking findings\nstill open?"
+        },
+        {
+          "id": "a5",
+          "type": "task",
+          "label": "Fix the output\n(in the main flow)"
+        },
+        {
+          "id": "e",
+          "type": "term",
+          "label": "Review passed\n→ gate opens"
+        }
+      ],
+      "edges": [
+        {
+          "from": "s",
+          "to": "a1"
+        },
+        {
+          "from": "a1",
+          "to": "a2"
+        },
+        {
+          "from": "a2",
+          "to": "d1"
+        },
+        {
+          "from": "d1",
+          "to": "e",
+          "condition": "No"
+        },
+        {
+          "from": "d1",
+          "to": "a3",
+          "condition": "Yes"
+        },
+        {
+          "from": "a3",
+          "to": "a4"
+        },
+        {
+          "from": "a4",
+          "to": "d2"
+        },
+        {
+          "from": "d2",
+          "to": "e",
+          "condition": "No"
+        },
+        {
+          "from": "d2",
+          "to": "a5",
+          "condition": "Yes"
+        },
+        {
+          "from": "a5",
+          "to": "a2",
+          "dashed": true,
+          "loop_back": true
         }
       ]
     }

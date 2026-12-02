@@ -219,13 +219,22 @@ function stepForm(p, run) {
   const ev = p.evidence
     ? `<div class="evidence small ${p.evidence.count ? 'ok' : ''}" title="${h(p.evidence.path)}">📁 ${h(p.evidence.dir)} — ${p.evidence.count} file${p.evidence.count === 1 ? '' : 's'}${p.evidence.ext ? ` (${h(p.evidence.ext.join(', '))})` : ''}</div>`
     : '';
+  if (p.actor === 'ai') {
+    return `<div class="step ai">
+      <div class="step-title"><span class="pill ai">${h(p.track)}</span> ${nl(n.label)}</div>
+      <div class="small muted">AI is reviewing… ${p.track.startsWith('AI-') ? h(run.tracks.find((t) => t.id === p.track)?.context?.label ?? '') : ''}</div></div>`;
+  }
+  const gate = p.reviewsOpen?.length
+    ? `<div class="gate small">AI review not finished: <b>${p.reviewsOpen.map(h).join('; ')}</b>. Finish it, or give a reason to go on without it.
+       <label>Waiver reason<textarea name="reviewWaiver" rows="2"></textarea></label></div>`
+    : '';
   const buttons = p.choices
     ? p.choices.map((c) => `<button name="_choice" value="${h(c)}" class="${c === 'Yes' ? 'primary' : ''}" ${p.ready ? '' : 'disabled'}>${h(c)}</button>`).join('')
     : `<button class="primary" ${p.ready ? '' : 'disabled'}>Done</button>`;
   return `<form class="step ${p.ready ? '' : 'waiting'}" data-step="${h(n.id)}" data-track="${h(p.track)}">
     <div class="step-title">${p.track !== 'main' ? `<span class="pill ext">${h(p.track)}</span> ` : ''}${nl(n.label)}</div>
     ${p.ready ? '' : '<div class="small muted">Waiting for parallel branches</div>'}
-    ${ev}${fields}<div class="actions">${buttons}</div></form>`;
+    ${ev}${gate}${fields}<div class="actions">${buttons}</div></form>`;
 }
 
 function fieldHtml(fd, value) {

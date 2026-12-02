@@ -53,8 +53,15 @@ impl<'a> T<'a> {
     fn err(&self, node: &str, c: Option<&str>, v: Value) -> String {
         self.try_on("main", node, c, v).expect_err(&format!("{node} should fail"))
     }
+    /// Ready steps of people (AI review tracks left out; they have their own test).
     fn ready(&self) -> Vec<String> {
-        ready(self.d, &self.run)
+        ready(self.d, &self.run).into_iter().filter(|x| !x.starts_with("AI-")).collect()
+    }
+    fn on(&mut self, track: &str, node: &str, choice: Option<&str>, user: &str, v: Value) -> Result<Vec<Effect>, String> {
+        let a = Action { track: track.into(), node: node.into(), choice: choice.map(str::to_string), data: data(v), user: Some(user.into()), ..Default::default() };
+        let (r, e) = complete(self.d, &self.run, &a, &self.registry, "t").map_err(|e| e.message)?;
+        self.run = r;
+        Ok(e)
     }
 
     fn intake(&mut self) {
@@ -74,7 +81,7 @@ impl<'a> T<'a> {
         self.step("b10", json!({"sap": true}));
         self.step("b11", json!({"buyout": true}));
         self.step("b12", json!({"quoting": "Q-1"}));
-        self.step("b13", json!({}));
+        self.step("b13", json!({"reviewWaiver": "reviewed by hand (test)"}));
         self.step("b14", json!({}));
     }
     fn production(&mut self) {
@@ -93,7 +100,7 @@ impl<'a> T<'a> {
         self.step("o2", json!({"single": true, "nested": true}));
         self.step("o3", json!({"ref": "nc1"}));
         self.step("o4", json!({"links": true}));
-        self.step("e1", json!({"release": "ES-1"}));
+        self.step("e1", json!({"release": "ES-1", "reviewWaiver": "reviewed by hand (test)"}));
     }
 }
 
@@ -135,7 +142,7 @@ fn happy_path_through_release_registers_ids() {
     let fx = t.step("b12", json!({"quoting": "Q-1"}));
     assert!(fx.iter().any(|e| matches!(e, Effect::Handoff { to, .. } if to == "sa")));
     assert_eq!(t.run.handoffs.len(), 1);
-    t.step("b13", json!({}));
+    t.step("b13", json!({"reviewWaiver": "reviewed by hand (test)"}));
     t.step("b14", json!({}));
     t.production();
 
@@ -147,9 +154,9 @@ fn happy_path_through_release_registers_ids() {
     assert!(!t.ready().contains(&"main:e1".to_string()));
     assert!(t.err("e1", None, json!({"release": "ES-1"})).contains("waiting"));
     t.step("o4", json!({"links": true}));
-    assert_eq!(t.ready(), ["main:e1"]);
+    assert_eq!(t.ready().iter().filter(|x| x.starts_with("main:")).collect::<Vec<_>>(), ["main:e1"]);
 
-    t.step("e1", json!({"release": "ES-1"}));
+    t.step("e1", json!({"release": "ES-1", "reviewWaiver": "reviewed by hand (test)"}));
     t.step("e2", json!({"assemblies": "B1\nB2", "parts": "p1\np2"}));
     let fx = t.step("e3", json!({}));
     assert_eq!(t.run.status, RunStatus::Completed);
@@ -243,4 +250,61 @@ fn validation_of_field_types() {
     t.step("b5", json!({}));
     assert!(t.err("d3", Some("Maybe"), json!({})).contains("Yes or No"));
     assert!(t.err("b9", None, json!({})).contains("not currently active"));
+}
+
+#[test]
+fn ai_review_runs_as_a_parallel_track_and_gates_sending() {
+    let d = defs();
+    let mut t = T::new(&d);
+    t.intake();
+    t.step("b1", json!({}));
+    t.choose("d2", "Yes");
+    t.step("b2", json!({"quantity": 4}));
+    let fx = t.step("b4", json!({"cover": true}));
+    assert!(fx.contains(&Effect::ReviewStarted { track: "AI-prelim-sd-1".into(), review: "prelim-sd".into() }));
+    let ai = t.run.track("AI-prelim-sd-1").unwrap();
+    assert_eq!(ai.active, ["a1"], "start node passed, AI collects inputs");
+    assert_eq!(ai.context.as_ref().unwrap()["dirs"][0], "02_Estimating/Shop Drawing Rev0 IFA");
+
+    // the main flow does not wait for the review
+    assert_eq!(t.ready(), ["main:b5"]);
+    let p = pending_steps(&d, &t.run).unwrap();
+    assert_eq!(p.iter().find(|x| x.track == "AI-prelim-sd-1").unwrap().actor, "ai");
+
+    // only the AI does AI steps, and the AI never does a person's step
+    assert!(t.on("AI-prelim-sd-1", "a1", None, "anna", json!({})).unwrap_err().contains("AI review"));
+    assert!(t.on("main", "b5", None, "ai:copilot", json!({})).unwrap_err().contains("only complete its own"));
+
+    t.on("AI-prelim-sd-1", "a1", None, "ai:copilot", json!({})).unwrap();
+    t.on("AI-prelim-sd-1", "a2", None, "ai:copilot", json!({"findings": 2, "summary": "qty on sheet 3 differs"})).unwrap();
+    t.on("AI-prelim-sd-1", "d1", Some("Yes"), "anna", json!({})).unwrap();
+    t.on("AI-prelim-sd-1", "a3", None, "anna", json!({"accepted": 1, "rejected": 1})).unwrap();
+    t.on("AI-prelim-sd-1", "a4", None, "anna", json!({})).unwrap();
+    t.on("AI-prelim-sd-1", "d2", Some("Yes"), "anna", json!({})).unwrap();
+    t.on("AI-prelim-sd-1", "a5", None, "anna", json!({"fix": "sheet 3 qty corrected"})).unwrap();
+    assert_eq!(t.run.track("AI-prelim-sd-1").unwrap().active, ["a2"], "fixed output is reviewed again");
+
+    // meanwhile the main flow reaches quoting, which starts a second review
+    t.step("b5", json!({}));
+    t.choose("d3", "No");
+    t.step("b9", json!({"gp": 18}));
+    t.step("b10", json!({"sap": true}));
+    t.step("b11", json!({"buyout": true}));
+    t.step("b12", json!({"quoting": "Q-1"}));
+    assert!(t.run.track("AI-quoting-2").is_some());
+
+    // gate: 2.e send package waits for both reviews (or a waiver)
+    let e = t.err("b13", None, json!({}));
+    assert!(e.contains("Prelim Shop Drawing") && e.contains("Quoting package"), "{e}");
+
+    t.on("AI-prelim-sd-1", "a2", None, "ai:copilot", json!({"findings": 0})).unwrap();
+    t.on("AI-prelim-sd-1", "d1", Some("No"), "anna", json!({})).unwrap();
+    assert_eq!(t.run.track("AI-prelim-sd-1").unwrap().status, TrackStatus::Done);
+    let e = t.err("b13", None, json!({}));
+    assert!(!e.contains("Prelim") && e.contains("Quoting"), "{e}");
+
+    // waiver for the quoting review is recorded in the history
+    t.step("b13", json!({"reviewWaiver": "Copilot quota used up; PM checked the quote"}));
+    let h = t.run.history.iter().rev().find(|h| h.node == "b13").unwrap();
+    assert_eq!(h.data.as_ref().unwrap()["waivedReviews"], json!(["quoting"]));
 }
