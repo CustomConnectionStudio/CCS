@@ -8,7 +8,10 @@ Guides every steel-detailing project phase through **Intake → Estimating → P
 | **Web app** | `ccs-server.exe`, a single file with the UI embedded | unzip `CCS-Web.zip`, set the share in `ccs-server.json`, double-click |
 | **Desktop app** | WPF `CCS.exe` + `ccs_engine.dll` | unzip `CCS-Desktop.zip`, run `CCS.exe`, pick the share |
 
-No Docker, Node, database or .NET install is needed. Download both zips from the CI run or a GitHub Release.
+| **3D model** (`third_party/solidcraft`) | [SolidCraft](https://github.com/tangency-labs/solidcraft): reads/writes STEP | submodule, used through `ccs-model` (planned) |
+| **PDF review** (`third_party/pdfcraft`) | [PdfCraft](https://github.com/storytold/pdfcraft): annotations, markup, compare | submodule, used through `ccs-pdf` (planned) |
+
+No Docker, Node, database or .NET install is needed. Clone with `--recurse-submodules --shallow-submodules` to get the two engines (see [`third_party/README.md`](third_party/README.md)). Download both zips from the CI run or a GitHub Release.
 
 ## How it works
 - Each phase is a folder: `<share>/<PRJ-#>/<ES-#>/`. Creating a phase creates the standard sub-folders (`process/folder_layout.json`).

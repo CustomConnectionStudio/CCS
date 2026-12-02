@@ -1,0 +1,8 @@
+[submodule "third_party/solidcraft"]
+	path = third_party/solidcraft
+	url = https://github.com/tangency-labs/solidcraft
+	shallow = true
+[submodule "third_party/pdfcraft"]
+	path = third_party/pdfcraft
+	url = https://github.com/storytold/pdfcraft
+	shallow = true

@@ -124,6 +124,8 @@ Steel-detailing teams run each project phase (ES-#) through four stages: **1 Int
 | Tests | `cargo test` (engine, server, FFI), xUnit against the real DLL, Playwright smoke run during development |
 | CI | GitHub Actions: Linux (clippy `-D warnings`, tests, docs check) → Windows (release build, .NET tests, WPF publish, zips; GitHub Release on `v*` tags) |
 | Targets | Windows 10/11 x64. The engine also builds on Linux/macOS |
+| 3D / STEP | [SolidCraft](https://github.com/tangency-labs/solidcraft) (Rust CAD kernel, STEP/IGES in & out), submodule `third_party/solidcraft` |
+| PDF review | [PdfCraft](https://github.com/storytold/pdfcraft) (Rust PDF engine: annotations, XFDF, measure, compare), submodule `third_party/pdfcraft` |
 
 ### 3.2 Constitution check
 | Principle | Status |
@@ -154,6 +156,9 @@ desktop/                     WPF solution
   Ccs.Engine.Tests/          xUnit against ccs_engine.dll
   Ccs.Desktop/               WPF app (CCS.exe)
 deploy/                      files shipped in CCS-Web.zip
+third_party/                 pinned submodules (not edited here)
+  solidcraft/                3D model engine – STEP in/out
+  pdfcraft/                  PDF review & markup
 .github/workflows/ci.yml
 ```
 
@@ -179,6 +184,9 @@ deploy/                      files shipped in CCS-Web.zip
 | R-2 | SMB rename/lock semantics vary across NAS vendors | Lock timeout and stale-lock recovery. Test on the real share (T-031) |
 | R-3 | Scanning a big share on every list can be slow | Scan depth is limited by the layout. Add an index file if needed (T-041) |
 | R-4 | WPF not compiled in the authoring environment (no .NET on Linux) | Windows CI job builds and runs .NET tests on every push |
+| R-5 | SolidCraft/PdfCraft are young and change daily. Upstream API breaks | Pinned commits. CCS talks to them through its own adapter crates (D-8). Fork into the org if upstream stalls or diverges |
+| R-6 | SolidCraft is large (~840 MB) and pins Rust 1.99.1 | Kept out of the CCS workspace and out of normal CI. A separate CI job builds it only when the adapter changes |
+| R-7 | SolidCraft brand licence | Do not use the SolidCraft name, logo or icons as CCS branding (`third_party/README.md`) |
 
 ---
 
@@ -211,7 +219,15 @@ deploy/                      files shipped in CCS-Web.zip
 - ✅ T-027 WPF app: share picker, phases, create, dynamic step forms, evidence → open folder, history, diagrams (WebView2), registry, process
 - ✅ T-028 First green Windows CI run (run 46803763718): .NET tests vs. real DLL pass, WPF publishes, zips uploaded
 
-### Phase 5 – Polish / next
+### Phase 5 – 3D model & PDF review
+- ✅ T-050 Add SolidCraft and PdfCraft as shallow pinned submodules (`third_party/`), with licence notes
+- ☐ T-051 Spike `ccs-model`: read a `.stp` with SolidCraft (library or `solidcraft-cli`), return assemblies/parts/bodies as JSON. Write a STEP back out → **Dev 1**
+- ☐ T-052 Spike `ccs-pdf`: open a shop-drawing PDF with PdfCraft, list and add comments/markups, export and import XFDF → **Dev 3** (desktop UI), **Dev 2** (web viewer)
+- ☐ T-053 Process: decide where STEP and PDF review sit in the flow (e.g. 2.b review of the Prelim SD, 3.a comments, 3.a.ii.1 model cross-check) and the folders/evidence they use → **Dev 4**
+- ☐ T-054 Engine API: `modelSummary`, `pdfMarkups`, `addPdfMarkup` (via adapters), with tests → **Dev 1**
+- ☐ T-055 CI job (path filter `third_party/**`, `engine/ccs-model/**`, `engine/ccs-pdf/**`): build the adapters with `submodules: true` → **Dev 4**
+
+### Phase 6 – Polish / next
 - ☐ T-030 Manual WPF checklist on Windows: first-run picker, create phase, OEM track, conflict message, open folder → **Dev 3 / D-1**
 - ☐ T-031 Try on the real network share. Replace `folder_layout.json` with the real tree → **Dev 4 / P-1 + Dev 1 / E-2**
 - ☐ T-040 Windows authentication (or reverse proxy) for office mode → **Dev 2 / W-1**
@@ -253,9 +269,9 @@ Anyone who needs a contract change opens a small PR (or issue) to the owner firs
 
 | Role | Owns (folders) | Mission | Reviews PRs of |
 |---|---|---|---|
-| **Dev 1 – Engine** (Rust) | `engine/ccs-engine`, `engine/ccs-ffi`, `engine/ccs-docs` | Rules, storage on the share, API contract, performance | Dev 4 (process changes need engine tests) |
+| **Dev 1 – Engine** (Rust) | `engine/ccs-engine`, `engine/ccs-ffi`, `engine/ccs-docs`, `engine/ccs-model` (SolidCraft adapter) | Rules, storage on the share, API contract, performance | Dev 4 (process changes need engine tests) |
 | **Dev 2 – Web** (Rust + JS) | `engine/ccs-server`, `web/`, `deploy/` | Web app for the office: auth, service mode, UI | Dev 3 (UI parity) |
-| **Dev 3 – Desktop** (C#/WPF) | `desktop/` | WPF app: parity with web, installer, desktop-only extras | Dev 2 (UI parity) |
+| **Dev 3 – Desktop** (C#/WPF) | `desktop/`, `engine/ccs-pdf` (PdfCraft adapter) | WPF app: parity with web, installer, desktop-only extras | Dev 2 (UI parity) |
 | **Dev 4 – Process, QA & Release** | `process/`, `docs/`, `devNotes.md`, `.github/` | Real folder tree and forms, acceptance tests with users, releases | Dev 1 (engine changes vs. the spec) |
 
 Review pairs: **1 ↔ 4** (logic and spec) and **2 ↔ 3** (UI parity). Each pair learns the other's area, so nobody is a single point of failure.
@@ -270,6 +286,7 @@ Days 1–2 unblock everyone: Dev 1 publishes the API doc, and Dev 4 brings the r
 - ☐ E-3 `lifecycle.json` schema migration (`schema` field): load v1 and upgrade on write. Test with fixture files.
 - ☐ E-4 Large-share performance: benchmark `listRuns` on 1,000 phases, add an optional index file if > 2 s (T-041).
 - ☐ E-5 New methods requested by Dev 2/3 (e.g. `undoLastStep` for admins, `addNote`), added to `METHODS` + tests + api.md.
+- ☐ E-6 (week 2) SolidCraft spike T-051 → `ccs-model` adapter crate.
 
 **Dev 2 – Web**
 - ☐ W-1 Office-mode authentication (T-040, R-1). Decide between (a) IIS/ARR reverse proxy with Windows auth passing the user name and (b) a users file. Record the decision as an ADR, then implement. The user name comes from auth, not the free-text box.
@@ -282,12 +299,14 @@ Days 1–2 unblock everyone: Dev 1 publishes the API doc, and Dev 4 brings the r
 - ☐ D-2 Parity with W-3: search/filter, auto-refresh (poll `listRuns` or a `FileSystemWatcher` on `_ccs`).
 - ☐ D-3 Desktop extras: drag files onto a step to copy them into its evidence folder; open/preview evidence files.
 - ☐ D-4 Packaging and update (T-042): signed zip or MSIX, version shown in the app, "new version available" check on the share.
+- ☐ D-5 (week 2) PdfCraft spike T-052: review/markup a shop drawing from the step's evidence folder.
 
 **Dev 4 – Process, QA & Release**
 - ☐ P-1 (day 1) Collect the real folder tree of the share (`tree /d`) and the naming rules. Update `process/folder_layout.json` and the evidence folders/extensions.
 - ☐ P-2 Review every step form with the detailers: which fields are required, field names, extra steps. Update `process/step_forms.json` and `docs` (`ccs-docs`).
 - ☐ P-3 Write the acceptance scenarios (Given/When/Then, section 2.2) as a test sheet. Run them with 2–3 real users on the web exe against a copy of the share.
 - ☐ P-4 Releases: tag `v0.1.x` → CI publishes `CCS-Web.zip` / `CCS-Desktop.zip`. Changelog, deploy notes, 1-page user guide.
+- ☐ P-5 (week 2) T-053: where 3D model and PDF review fit in the process. Bring 2–3 real `.stp` and shop-drawing PDFs as test fixtures.
 
 ### 6.2 Dependencies
 ```text
@@ -317,6 +336,7 @@ E-5 new methods ◀── requests from W-x / D-x
 | D-4 | 2026-12-02 | Mermaid rendered client-side (browser / WebView2) from engine-generated text | Same diagrams as the docs. No graph layout code to maintain |
 | D-5 | 2026-12-02 | Optimistic `rev` check + per-project lock file | Works on SMB without a server. Prevents lost updates |
 | D-6 | 2026-12-02 | Node.js prototype removed | Superseded by the Rust engine (D-1). Its tests were ported 1:1 |
+| D-8 | 2026-12-02 | SolidCraft (3D/STEP) and PdfCraft (PDF review/markup) as shallow submodules pinned to a commit. CCS reaches them only through adapter crates `ccs-model` / `ccs-pdf`. `ccs-engine` never links them | Both are Rust and MIT/Apache, so they fit the engine. Submodules keep the upstream link without copying ~900 MB. Adapters keep the core engine small and isolate upstream API churn. Fork into the org later if CCS needs changes |
 | D-7 | 2026-12-02 | Team split by architecture boundary (engine / web / desktop / process+QA) with single owners for the API and process contracts | Parallel work with few merge conflicts. Clear owner for every shared interface |
 
 ---
@@ -324,6 +344,7 @@ E-5 new methods ◀── requests from W-x / D-x
 ## 8. Changelog
 
 ### Unreleased
+- [T-050] Added submodules `third_party/solidcraft` (tangency-labs/solidcraft @ `6d4810c`) and `third_party/pdfcraft` (storytold/pdfcraft @ `07e39ad`), plus `third_party/README.md` (roles, licences, brand restriction, update procedure). Added D-8, R-5…R-7 and Phase 5 tasks T-051…T-055.
 - [P-4] Fixed XML comment in `desktop/Directory.Build.props` that broke the first Windows CI build.
 - [D-1] Fixed WPF compile error in `DiagramView` (a single `_` lambda parameter is not a discard). First fully green CI: Linux checks, .NET tests against `ccs_engine.dll`, WPF publish, `CCS-Web.zip` + `CCS-Desktop.zip` artifacts.
 - Added section 6 *Team & work split* (4 roles, sprint 1 backlog, dependencies, working agreement).
