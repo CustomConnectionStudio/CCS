@@ -49,14 +49,34 @@
               <MenuItem x:Name="ViewMenu" Header="ISO ▾">
                 <MenuItem Header="ISO" Click="IsoView"/>
                 <MenuItem Header="TOP" Click="TopView"/>
+                <MenuItem Header="BOTTOM" Click="BottomView"/>
                 <MenuItem Header="FRONT" Click="FrontView"/>
+                <MenuItem Header="BACK" Click="BackView"/>
+                <MenuItem Header="LEFT" Click="LeftView"/>
                 <MenuItem Header="RIGHT" Click="RightView"/>
+                <MenuItem Header="Isometric corners">
+                  <MenuItem Header="Top front right" Tag="1,-1,1" Click="CornerView"/>
+                  <MenuItem Header="Top front left" Tag="-1,-1,1" Click="CornerView"/>
+                  <MenuItem Header="Top back right" Tag="1,1,1" Click="CornerView"/>
+                  <MenuItem Header="Top back left" Tag="-1,1,1" Click="CornerView"/>
+                  <MenuItem Header="Bottom front right" Tag="1,-1,-1" Click="CornerView"/>
+                  <MenuItem Header="Bottom front left" Tag="-1,-1,-1" Click="CornerView"/>
+                  <MenuItem Header="Bottom back right" Tag="1,1,-1" Click="CornerView"/>
+                  <MenuItem Header="Bottom back left" Tag="-1,1,-1" Click="CornerView"/>
+                </MenuItem>
                 <Separator/>
                 <MenuItem Header="Fit" Click="FitView"/>
               </MenuItem>
             </Menu>
             <CheckBox x:Name="GridToggle" IsChecked="True" Click="ToggleGrid"
                       Foreground="#BBCDDC" VerticalAlignment="Center" Margin="8,0">Grid</CheckBox>
+          </StackPanel>
+          <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,10,0">
+            <Button Content="Home" Click="IsoView" HorizontalAlignment="Right" Padding="7,2"
+                    ToolTip="Return to the isometric view"/>
+            <cadview:OrientationCube x:Name="ViewCube" Width="110" Height="110"
+                                     AutomationProperties.Name="3D orientation cube"
+                                     ToolTip="Select a cube face, edge or corner"/>
           </StackPanel>
         </Grid>
       </Border>
