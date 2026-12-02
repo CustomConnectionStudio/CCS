@@ -48,6 +48,16 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: "8.0.x" }
 
+      - name: Check local Windows build scripts
+        shell: pwsh
+        run: |
+          foreach ($path in 'Build_CCS.ps1', 'desktop/CCS.ModelPreview/Build_CCS.ps1', 'tools/Build-PdfReview.ps1') {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $path), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count) { throw ($errors | Out-String) }
+          }
+
       - name: Build engine (release)
         working-directory: engine
         run: cargo build --locked --release -p ccs-ffi
