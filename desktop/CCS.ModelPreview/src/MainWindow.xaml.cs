@@ -517,16 +517,10 @@ public partial class MainWindow : Window
 
     private void ToggleGrid(object sender, RoutedEventArgs e) => UpdateCamera();
 
-    private void HomeView(object sender, RoutedEventArgs e)
-    {
-        Fit();
-        IsoView(sender, e);
-    }
-
     private void SetView(string name, double azimuth, double elevation)
     {
         viewAnimation?.Stop();
-        ViewMenu.Header = $"[{name} ▾]";
+        ViewMenu.ToolTip = $"Model Views · {name}";
         var initialYaw = yaw;
         var initialPitch = pitch;
         var deltaYaw = Math.IEEERemainder(azimuth - yaw, 2 * Math.PI);
@@ -551,7 +545,7 @@ public partial class MainWindow : Window
         viewAnimation?.Stop();
         yaw -= delta.X * 0.01;
         pitch = Math.Clamp(pitch + delta.Y * 0.01, -Math.PI / 2, Math.PI / 2);
-        ViewMenu.Header = "[3D ▾]";
+        ViewMenu.ToolTip = "Model Views · 3D";
         UpdateCamera();
     }
 

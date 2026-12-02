@@ -70,7 +70,7 @@ public partial class MainWindow
             "X-Ray" => ModelStyle.XRay,
             _ => ModelStyle.Shaded
         };
-        VisualStyleMenu.Header = $"[{name} ▾]";
+        VisualStyleMenu.ToolTip = $"Visual Style · {name}";
         PaintScene();
     }
 
