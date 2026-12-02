@@ -56,63 +56,7 @@ jobs:
             throw 'CCS.sln is missing the Desktop model project.'
           }
           foreach ($name in 'CCS.Model', 'CCS.3D', 'CCS.Geometry', 'CCS.Viewport') {
-            $pattern = [regex]::Escape("$name.csproj") + '
-
-      - name: Check local Windows build scripts
-        shell: pwsh
-        run: |
-          foreach ($path in 'Build_CCS.ps1', 'desktop/CCS.ModelPreview/Build_CCS.ps1', 'tools/Build-PdfReview.ps1') {
-            $tokens = $null
-            $errors = $null
-            [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $path), [ref]$tokens, [ref]$errors) | Out-Null
-            if ($errors.Count) { throw ($errors | Out-String) }
-          }
-
-      - name: Build engine (release)
-        working-directory: engine
-        run: cargo build --locked --release -p ccs-ffi
-
-      - name: Build web server (release)
-        working-directory: web/server
-        run: cargo build --locked --release
-
-      - name: .NET tests against the real ccs_engine.dll
-        working-directory: desktop
-        run: dotnet test Ccs.Engine.Tests -c Release
-
-      - name: Publish WPF app
-        working-directory: desktop
-        run: dotnet publish Ccs.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o ../_Build/ProjectDesktop
-
-      - name: Build WPF model workspace
-        run: dotnet build desktop/CCS.ModelPreview/src/CCS.Main.csproj -c Release -r win-x64
-
-      - name: Package
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force _Build/Web | Out-Null
-          Copy-Item _Build/.intermediate/cargo/release/ccs-server.exe _Build/Web/
-          Copy-Item web/deploy/ccs-server.example.json _Build/Web/ccs-server.json
-          Copy-Item web/deploy/README-web.txt _Build/Web/README.txt
-          Copy-Item _Build/.intermediate/cargo/release/ccs_engine.dll _Build/ProjectDesktop/ -Force
-          Compress-Archive -Path _Build/Web/* -DestinationPath _Build/CCS-Web.zip
-          Compress-Archive -Path _Build/ProjectDesktop/* -DestinationPath _Build/CCS-Desktop.zip
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ccs-windows
-          path: |
-            _Build/CCS-Web.zip
-            _Build/CCS-Desktop.zip
-
-      - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            _Build/CCS-Web.zip
-            _Build/CCS-Desktop.zip
-
+            $pattern = [regex]::Escape("$name.csproj") + '$'
             if (-not ($projects -match $pattern)) { throw "CCS.sln is missing $name." }
           }
 
