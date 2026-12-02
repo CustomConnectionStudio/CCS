@@ -48,6 +48,8 @@
                   MouseUp="EndDrag" LostMouseCapture="LostDrag"/>
           <Rectangle x:Name="SelectionBox" HorizontalAlignment="Left" VerticalAlignment="Top"
                      IsHitTestVisible="False" Visibility="Collapsed" StrokeThickness="1"/>
+          <Path x:Name="LassoOutline" IsHitTestVisible="False" StrokeThickness="1.2"
+                Visibility="Collapsed" StrokeLineJoin="Round"/>
           <Border HorizontalAlignment="Left" VerticalAlignment="Top"
                   Margin="8,7" Padding="2" Background="#26323D"
                   BorderBrush="#526473" BorderThickness="1" CornerRadius="3">
@@ -108,10 +110,20 @@
               </MenuItem>
             </Menu>
           </Border>
-          <cadview:OrientationCube x:Name="ViewCube" Width="110" Height="110"
-                                   HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,10,0"
-                                   AutomationProperties.Name="3D orientation cube"
-                                   ToolTip="Click a face, edge or corner to rotate. Drag to orbit."/>
+          <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,10,0">
+            <StackPanel x:Name="RotateControls" Orientation="Horizontal" HorizontalAlignment="Center">
+              <Button Content="↶" Click="RollLeft" Width="26" Margin="0,0,6,0"
+                      AutomationProperties.Name="Rotate view left 90 degrees" ToolTip="Rotate view left 90°"/>
+              <Button Content="↷" Click="RollRight" Width="26"
+                      AutomationProperties.Name="Rotate view right 90 degrees" ToolTip="Rotate view right 90°"/>
+            </StackPanel>
+            <cadview:OrientationCube x:Name="ViewCube" Width="110" Height="100"
+                                     AutomationProperties.Name="3D orientation cube"
+                                     ToolTip="Click a face, edge or corner to rotate. Drag to orbit."/>
+            <cadview:ViewCompass x:Name="Compass" Width="68" Height="68" Cursor="Hand"
+                                 HorizontalAlignment="Center" AutomationProperties.Name="Model compass"
+                                 ToolTip="Click N, E, S, or W to set heading. Drag around the ring to rotate."/>
+          </StackPanel>
         </Grid>
       </Border>
       <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch"/>

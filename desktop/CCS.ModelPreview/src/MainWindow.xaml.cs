@@ -33,6 +33,7 @@ public partial class MainWindow : Window
     private MouseButton dragButton;
     private Point? windowAnchor;
     private DispatcherTimer? viewAnimation;
+    private double roll;
     private Vector3D pan;
     private double yaw = Math.PI / 4;
     private double pitch = Math.Atan(1 / Math.Sqrt(2));
@@ -44,6 +45,8 @@ public partial class MainWindow : Window
         Loaded += (_, _) => Fit();
         ViewCube.ViewRequested += (_, direction) => SetView(direction);
         ViewCube.OrbitRequested += (_, delta) => OrbitBy(delta);
+        Compass.HeadingRequested += (_, heading) => SetView("3D", heading, pitch, roll);
+        Compass.HeadingDragged += (_, delta) => OrbitHeading(delta);
     }
 
     private void OpenProjectWeb(object sender, RoutedEventArgs e)
@@ -517,14 +520,16 @@ public partial class MainWindow : Window
 
     private void ToggleGrid(object sender, RoutedEventArgs e) => UpdateCamera();
 
-    private void SetView(string name, double azimuth, double elevation)
+    private void SetView(string name, double azimuth, double elevation, double targetRoll = 0)
     {
         viewAnimation?.Stop();
         ViewMenu.ToolTip = $"Model Views · {name}";
         var initialYaw = yaw;
         var initialPitch = pitch;
+        var initialRoll = roll;
+        var deltaRoll = Math.IEEERemainder(targetRoll - roll, 2 * Math.PI);
         var deltaYaw = Math.IEEERemainder(azimuth - yaw, 2 * Math.PI);
-        if (Math.Abs(deltaYaw) < 1e-6 && Math.Abs(elevation - pitch) < 1e-6) return;
+        if (Math.Abs(deltaYaw) < 1e-6 && Math.Abs(elevation - pitch) < 1e-6 && Math.Abs(deltaRoll) < 1e-6) return;
         var clock = Stopwatch.StartNew();
         var timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
         viewAnimation = timer;
@@ -534,6 +539,7 @@ public partial class MainWindow : Window
             var amount = t * t * (3 - 2 * t);
             yaw = initialYaw + deltaYaw * amount;
             pitch = initialPitch + (elevation - initialPitch) * amount;
+            roll = initialRoll + deltaRoll * amount;
             UpdateCamera();
             if (t >= 1) timer.Stop();
         };
@@ -545,6 +551,20 @@ public partial class MainWindow : Window
         viewAnimation?.Stop();
         yaw -= delta.X * 0.01;
         pitch = Math.Clamp(pitch + delta.Y * 0.01, -Math.PI / 2, Math.PI / 2);
+        ViewMenu.ToolTip = "Model Views · 3D";
+        UpdateCamera();
+    }
+
+    private void RollLeft(object sender, RoutedEventArgs e) => RotateView(-Math.PI / 2);
+    private void RollRight(object sender, RoutedEventArgs e) => RotateView(Math.PI / 2);
+
+    private void RotateView(double amount) =>
+        SetView("Rotated", yaw, pitch, Math.IEEERemainder(roll + amount, 2 * Math.PI));
+
+    private void OrbitHeading(double delta)
+    {
+        viewAnimation?.Stop();
+        yaw -= delta;
         ViewMenu.ToolTip = "Model Views · 3D";
         UpdateCamera();
     }
@@ -565,6 +585,8 @@ public partial class MainWindow : Window
         center += pan;
         var outward = new Vector3D(Math.Cos(yaw) * Math.Cos(pitch), Math.Sin(yaw) * Math.Cos(pitch), Math.Sin(pitch));
         var up = new Vector3D(-Math.Cos(yaw) * Math.Sin(pitch), -Math.Sin(yaw) * Math.Sin(pitch), Math.Cos(pitch));
+        var horizontal = Vector3D.CrossProduct(up, outward);
+        up = up * Math.Cos(roll) + horizontal * Math.Sin(roll);
         var right = Vector3D.CrossProduct(up, outward);
         var distance = bounds.IsEmpty ? 2000 : Math.Max(10, new Vector3D(bounds.SizeX, bounds.SizeY, bounds.SizeZ).Length * 2);
         Camera.Position = center + outward * distance;
@@ -572,6 +594,9 @@ public partial class MainWindow : Window
         Camera.UpDirection = up;
         CanvasGrid.SetView(center, right, up, Camera.Width, GridToggle.IsChecked == true);
         ViewCube.SetOrientation(outward, right, up);
+        Compass.SetHeading(yaw);
+        var faceView = Math.Max(Math.Abs(outward.X), Math.Max(Math.Abs(outward.Y), Math.Abs(outward.Z))) > 0.999;
+        RotateControls.Visibility = faceView ? Visibility.Visible : Visibility.Hidden;
     }
 
     private void Zoom(object sender, MouseWheelEventArgs e)
@@ -604,6 +629,7 @@ public partial class MainWindow : Window
         if (dragStart != null || !InputSurface.CaptureMouse()) return;
         dragStart = position;
         dragButton = e.ChangedButton;
+        if (dragButton == MouseButton.Left) StartLasso(position);
         e.Handled = true;
     }
 
@@ -617,7 +643,7 @@ public partial class MainWindow : Window
         }
         if (dragButton == MouseButton.Left)
         {
-            DrawSelectionBox(start, position);
+            UpdateLasso(start, position);
             return;
         }
         var delta = position - start;
@@ -637,12 +663,19 @@ public partial class MainWindow : Window
     {
         if (dragStart is not Point start || e.ChangedButton != dragButton) return;
         var end = e.GetPosition(InputSurface);
+        var left = e.ChangedButton == MouseButton.Left;
+        if (left) UpdateLasso(start, end);
+        var trace = left && currentLassoMode.HasValue ? lassoPoints.Append(end).ToArray() : null;
+        var mode = currentLassoMode;
         InputSurface.ReleaseMouseCapture();
-        if (e.ChangedButton == MouseButton.Left)
+        if (left)
         {
-            if ((end - start).Length >= SelectionDragThreshold)
+            if (trace != null && mode is { } active)
             {
-                SelectAt(start, end, RemoveFromSelection());
+                if (active == LassoMode.Fence || trace.Distinct().Count() > 2)
+                    SelectLasso(new ViewportLasso(trace, active), RemoveFromSelection());
+                else
+                    SelectAt(start, end, RemoveFromSelection());
             }
             else if (HitObject(end) is { } hit)
             {
@@ -660,6 +693,7 @@ public partial class MainWindow : Window
     private void LostDrag(object sender, MouseEventArgs e)
     {
         dragStart = null;
+        ResetLasso();
         if (windowAnchor == null) SelectionBox.Visibility = Visibility.Collapsed;
     }
 

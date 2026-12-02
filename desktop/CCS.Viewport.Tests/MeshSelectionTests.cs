@@ -30,6 +30,32 @@ public sealed class MeshSelectionTests
         Assert.Null(selection.PickDistance(Triangle(0), new Point(68, 32)));
     }
 
+    [Fact]
+    public void ConcaveLassoTestsTriangleCoverageAndFenceIsOpen()
+    {
+        var selection = CreateSelection();
+        var mesh = Triangle(0);
+        Point[] concave =
+        [
+            new(47, 26), new(73, 26), new(73, 54), new(59, 54),
+            new(59, 42), new(54, 42), new(54, 54), new(47, 54)
+        ];
+
+        Assert.False(selection.Matches(mesh, new ViewportLasso(concave, LassoMode.Window)));
+        Assert.True(selection.Matches(mesh, new ViewportLasso(concave, LassoMode.Crossing)));
+        Assert.True(selection.Matches(mesh, new ViewportLasso([new(45, 43), new(75, 43)], LassoMode.Fence)));
+        Assert.False(selection.Matches(mesh,
+            new ViewportLasso([new(45, 43), new(45, 25), new(75, 25), new(75, 43)], LassoMode.Fence)));
+    }
+
+    [Fact]
+    public void LassoRejectsObjectsInsideItsBoundsButOutsideTheShape()
+    {
+        var selection = CreateSelection();
+        Point[] path = [new(72, 38), new(60, 28), new(72, 28)];
+        Assert.False(selection.Matches(Triangle(0), new ViewportLasso(path, LassoMode.Crossing)));
+    }
+
     private static ProjectedMeshSelection CreateSelection() => new(new OrthographicCamera
     {
         Position = new Point3D(0, 0, 20),
