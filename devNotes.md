@@ -452,6 +452,7 @@ P-1 real folder tree ─▶ M-1, R-1, N-1
 ## 8. Changelog
 
 ### Unreleased
+- [Review] Added PdfCraft document structure inspection on the web project phase page, with a separate Windows build/install script. Desktop continues to use the bundled SolidCraft CLI for STEP model exchange.
 - [Model] Edit part names, marks and materials, save a checksummed CCS document, and export a CSV part list from the active model.
 
 ### 2026-12-02 — v0.1.0 (consolidated baseline)

@@ -163,6 +163,15 @@ async function renderRun(main, id, gen) {
         <span>WPS: <b>${f.wps?.length ? h(f.wps.join(', ')) : '—'}</b></span>
       </div>
     </section>
+    <section class="card">
+      <h2>PDF drawing inspection</h2>
+      <form data-pdf-review>
+        <label>Drawing PDF<input type="file" accept=".pdf,application/pdf" required></label>
+        <button>Inspect with PdfCraft</button>
+      </form>
+      <p data-pdf-status role="status" class="small"></p>
+      <pre data-pdf-result hidden></pre>
+    </section>
     <div class="cols">
       <section class="card steps">
         <h2>To do</h2>
@@ -180,6 +189,7 @@ async function renderRun(main, id, gen) {
         ${run.tracks.filter((x) => x.id !== 'main').map((x) => `<h3>Parallel track ${h(x.id)} <span class="pill">${h(x.status)}</span></h3><div class="mmd" data-diagram-track="${h(x.id)}"></div>`).join('')}
       </section>
     </div>`;
+  bindPdfReview(main, gen);
   main.querySelector('[data-back]').onclick = () => go({ name: 'list' });
   main.querySelectorAll('[data-copy]').forEach((el) => (el.onclick = () => navigator.clipboard?.writeText(el.dataset.copy.replace(/\//g, config.root.includes('\\') ? '\\' : '/'))));
 
@@ -210,6 +220,43 @@ async function renderRun(main, id, gen) {
   for (const el of main.querySelectorAll('[data-diagram-track]')) {
     await drawMermaid(el, await api.call('runDiagram', id, el.dataset.diagramTrack), gen);
   }
+}
+
+function bindPdfReview(main, gen) {
+  const form = main.querySelector('[data-pdf-review]');
+  const status = main.querySelector('[data-pdf-status]');
+  const report = main.querySelector('[data-pdf-result]');
+  const button = form.querySelector('button');
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const file = form.querySelector('input').files[0];
+    if (!file) return;
+    report.hidden = true;
+    report.textContent = '';
+    if (file.size > 16 * 1024 * 1024) {
+      status.textContent = 'Choose a PDF of 16 MiB or less.';
+      return;
+    }
+    button.disabled = true;
+    status.textContent = 'Inspecting drawing…';
+    try {
+      const response = await fetch('/api/inspectPdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/vnd.ccs.pdf-review' },
+        body: file,
+      });
+      const result = await response.json();
+      live(gen);
+      if (!result.ok) throw new Error(result.error?.message ?? 'PDF inspection failed');
+      status.textContent = file.name;
+      report.textContent = JSON.stringify(result.data, null, 2);
+      report.hidden = false;
+    } catch (error) {
+      if (!(error instanceof Stale)) status.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  };
 }
 
 function stepForm(p, run) {
