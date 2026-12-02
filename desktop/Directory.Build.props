@@ -5,9 +5,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Version>0.1.0</Version>
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath Condition="'$(ArtifactsPath)' == ''">$(MSBuildThisFileDirectory)..\_Build\.intermediate\dotnet</ArtifactsPath>
     <Company>Custom Connection Studio</Company>
     <Product>CCS</Product>
-    <!-- Native engine from the Rust release build in /engine (cargo build, release profile). Override with /p:CcsEngineDll=path -->
-    <CcsEngineDll Condition="'$(CcsEngineDll)' == ''">$(MSBuildThisFileDirectory)..\engine\target\release\ccs_engine.dll</CcsEngineDll>
+    <!-- Native engine from the direct Cargo release build. Override with /p:CcsEngineDll=path. -->
+    <CcsEngineDll Condition="'$(CcsEngineDll)' == ''">$(MSBuildThisFileDirectory)..\_Build\.intermediate\cargo\release\ccs_engine.dll</CcsEngineDll>
   </PropertyGroup>
 </Project>

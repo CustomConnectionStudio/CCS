@@ -1,12 +1,11 @@
 param(
-    [string]$OutputDirectory = (Join-Path $PSScriptRoot '_Build'),
+    [string]$OutputDirectory,
     [string]$CargoTargetDirectory,
     [string]$DotnetArtifactsDirectory
 )
 
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$target = $OutputDirectory
 $triple = 'x86_64-pc-windows-msvc'
 
 function Invoke-Checked([string]$Command, [string[]]$CommandArgs) {
@@ -16,10 +15,11 @@ function Invoke-Checked([string]$Command, [string[]]$CommandArgs) {
 
 $repo = & git -C $root rev-parse --show-toplevel
 if ($LASTEXITCODE -ne 0) { throw 'Run this script from a Git clone of CCS.' }
+$target = if ($OutputDirectory) { $OutputDirectory } else { Join-Path $repo '_Build/Model3D' }
 Invoke-Checked git @('-C', $repo, 'submodule', 'update', '--init', '--recursive', '--depth', '1', '--', 'third_party/solidcraft')
 $upstream = Join-Path $repo 'third_party/solidcraft'
 
-if (-not $CargoTargetDirectory) { $CargoTargetDirectory = Join-Path $upstream 'target' }
+if (-not $CargoTargetDirectory) { $CargoTargetDirectory = Join-Path $repo '_Build/.intermediate/solidcraft' }
 Push-Location $upstream
 try {
     Invoke-Checked cargo @('build', '--locked', '--release', '--target', $triple, '--target-dir', $CargoTargetDirectory, '-p', 'solidcraft-cli', '--bin', 'solidcraft-cli', '--no-default-features')
