@@ -12,6 +12,8 @@ public partial class MainWindow
 {
     private sealed record SceneObject(string Name, GeometryModel3D Geometry, LegacyPart? Part = null);
 
+    private const double SelectionDragThreshold = 4;
+
     private enum ModelStyle { Shaded, Grayscale, XRay }
 
     private static readonly Material Shaded = MaterialFor(Color.FromRgb(73, 118, 156));
@@ -68,7 +70,7 @@ public partial class MainWindow
             "X-Ray" => ModelStyle.XRay,
             _ => ModelStyle.Shaded
         };
-        VisualStyleMenu.Header = "Visual Style · " + name;
+        VisualStyleMenu.ToolTip = $"Visual Style · {name}";
         PaintScene();
     }
 
@@ -141,7 +143,7 @@ public partial class MainWindow
 
     private void DrawSelectionBox(Point start, Point end)
     {
-        if ((end - start).Length < 4)
+        if ((end - start).Length < SelectionDragThreshold)
         {
             SelectionBox.Visibility = Visibility.Collapsed;
             return;
@@ -159,18 +161,14 @@ public partial class MainWindow
 
     private void SelectAt(Point start, Point end, bool subtract)
     {
-        List<SceneObject> matches;
-        if ((end - start).Length < 4)
-        {
-            matches = HitObject(end) is { } entry ? [entry] : [];
-        }
-        else
-        {
-            var area = new Rect(start, end);
-            var projected = new ProjectedMeshSelection(Camera, Canvas.RenderSize);
-            matches = scene.Where(entry => entry.Geometry.Geometry is MeshGeometry3D mesh &&
-                projected.Matches(mesh, area, end.X < start.X)).ToList();
-        }
+        var area = new Rect(start, end);
+        var projected = new ProjectedMeshSelection(Camera, Canvas.RenderSize);
+        ApplySelection(scene.Where(entry => entry.Geometry.Geometry is MeshGeometry3D mesh &&
+            projected.Matches(mesh, area, end.X < start.X)), subtract);
+    }
+
+    private void ApplySelection(IEnumerable<SceneObject> matches, bool subtract)
+    {
         if (subtract) selection.ExceptWith(matches);
         else selection.UnionWith(matches);
         UpdateSelection();
@@ -209,13 +207,26 @@ public partial class MainWindow
             }
             return HitTestResultBehavior.Continue;
         }, new PointHitTestParameters(position));
-        return model == null ? null : scene.FirstOrDefault(entry => ReferenceEquals(entry.Geometry, model));
+        if (model != null && scene.FirstOrDefault(entry => ReferenceEquals(entry.Geometry, model)) is { } hit)
+            return hit;
+
+        var projected = new ProjectedMeshSelection(Camera, Canvas.RenderSize);
+        SceneObject? closest = null;
+        foreach (var entry in scene)
+        {
+            if (entry.Geometry.Geometry is not MeshGeometry3D mesh) continue;
+            if (projected.PickDistance(mesh, position) is not { } candidate || candidate >= distance) continue;
+            closest = entry;
+            distance = candidate;
+        }
+        return closest;
     }
 
     private void CancelSelection(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Escape || (selection.Count == 0 && selectedPart == null && dragStart == null)) return;
-        if (dragStart != null) DrawingArea.ReleaseMouseCapture();
+        if (e.Key != Key.Escape || (selection.Count == 0 && selectedPart == null && dragStart == null && windowAnchor == null)) return;
+        if (dragStart != null) InputSurface.ReleaseMouseCapture();
+        ClearSelectionWindow();
         SelectSceneSingle(null);
         SyncBrowserSelection();
         e.Handled = true;
