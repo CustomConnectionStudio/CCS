@@ -6,7 +6,7 @@
 | | |
 |---|---|
 | Feature | `001-project-lifecycle` |
-| Status | Draft v0.1 – engine + web implemented and tested; WPF written, first Windows CI build pending |
+| Status | v0.1 – engine, web and WPF build green in CI. WPF UI not yet tried by a person on Windows (T-030) |
 | Owner | Custom Connection Studio |
 | Source process | `process/project_lifecycle_process.json` (diagrams in `docs/project_lifecycle.md`) |
 
@@ -209,7 +209,7 @@ deploy/                      files shipped in CCS-Web.zip
 - ✅ T-025 `ccs_engine.dll` C ABI (`ccs-ffi`), panic-safe
 - ✅ T-026 `Ccs.Engine` P/Invoke wrapper + xUnit tests
 - ✅ T-027 WPF app: share picker, phases, create, dynamic step forms, evidence → open folder, history, diagrams (WebView2), registry, process
-- ⏳ T-028 First green Windows CI run (pushed; fixing build issues) → **Dev 3 / D-1**
+- ✅ T-028 First green Windows CI run (run 46803763718): .NET tests vs. real DLL pass, WPF publishes, zips uploaded
 
 ### Phase 5 – Polish / next
 - ☐ T-030 Manual WPF checklist on Windows: first-run picker, create phase, OEM track, conflict message, open folder → **Dev 3 / D-1**
@@ -278,7 +278,7 @@ Days 1–2 unblock everyone: Dev 1 publishes the API doc, and Dev 4 brings the r
 - ☐ W-4 Playwright end-to-end test in CI (create → OEM track → release), with Dev 4's scenarios.
 
 **Dev 3 – Desktop**
-- ☐ D-1 (day 1) Get the WPF publish green in CI. Run checklist T-030 on Windows and log the bugs.
+- ☐ D-1 (day 1) ~~Get the WPF publish green in CI~~ (done). Run checklist T-030 on Windows and log the bugs.
 - ☐ D-2 Parity with W-3: search/filter, auto-refresh (poll `listRuns` or a `FileSystemWatcher` on `_ccs`).
 - ☐ D-3 Desktop extras: drag files onto a step to copy them into its evidence folder; open/preview evidence files.
 - ☐ D-4 Packaging and update (T-042): signed zip or MSIX, version shown in the app, "new version available" check on the share.
@@ -325,6 +325,7 @@ E-5 new methods ◀── requests from W-x / D-x
 
 ### Unreleased
 - [P-4] Fixed XML comment in `desktop/Directory.Build.props` that broke the first Windows CI build.
+- [D-1] Fixed WPF compile error in `DiagramView` (a single `_` lambda parameter is not a discard). First fully green CI: Linux checks, .NET tests against `ccs_engine.dll`, WPF publish, `CCS-Web.zip` + `CCS-Desktop.zip` artifacts.
 - Added section 6 *Team & work split* (4 roles, sprint 1 backlog, dependencies, working agreement).
 
 ### 2026-12-02 — v0.1.0 (initial)
