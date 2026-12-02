@@ -5,8 +5,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Version>0.1.0</Version>
-    <UseArtifactsOutput>true</UseArtifactsOutput>
-    <ArtifactsPath Condition="'$(ArtifactsPath)' == ''">$(MSBuildThisFileDirectory)..\_Build\.intermediate\dotnet</ArtifactsPath>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)..\_Build\Dev\$(MSBuildProjectName)\</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)..\_Build\.intermediate\dotnet\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**</DefaultItemExcludes>
     <Company>Custom Connection Studio</Company>
     <Product>CCS</Product>
     <!-- Native engine from the direct Cargo release build. Override with /p:CcsEngineDll=path. -->

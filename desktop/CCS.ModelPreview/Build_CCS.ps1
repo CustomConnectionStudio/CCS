@@ -1,7 +1,6 @@
 param(
     [string]$OutputDirectory,
-    [string]$CargoTargetDirectory,
-    [string]$DotnetArtifactsDirectory
+    [string]$CargoTargetDirectory
 )
 
 $ErrorActionPreference = 'Stop'
@@ -15,7 +14,7 @@ function Invoke-Checked([string]$Command, [string[]]$CommandArgs) {
 
 $repo = & git -C $root rev-parse --show-toplevel
 if ($LASTEXITCODE -ne 0) { throw 'Run this script from a Git clone of CCS.' }
-$target = if ($OutputDirectory) { $OutputDirectory } else { Join-Path $repo '_Build/Model3D' }
+$target = if ($OutputDirectory) { $OutputDirectory } else { Join-Path $repo '_Build/Installer' }
 Invoke-Checked git @('-C', $repo, 'submodule', 'update', '--init', '--recursive', '--depth', '1', '--', 'third_party/solidcraft')
 $upstream = Join-Path $repo 'third_party/solidcraft'
 
@@ -27,13 +26,12 @@ try {
     Pop-Location
 }
 $publishArgs = @('publish', (Join-Path $root 'src\CCS.Main.csproj'), '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true', '-o', $target)
-if ($DotnetArtifactsDirectory) { $publishArgs += "-p:ArtifactsPath=$DotnetArtifactsDirectory" }
 Invoke-Checked dotnet $publishArgs
-$engine = Join-Path $target 'engine'
-New-Item -Force -ItemType Directory $engine | Out-Null
-Copy-Item (Join-Path $CargoTargetDirectory "$triple\release\solidcraft-cli.exe") $engine -Force
+Copy-Item (Join-Path $CargoTargetDirectory "$triple\release\solidcraft-cli.exe") $target -Force
+$notices = Join-Path $target 'solidcraft-notices'
+New-Item -Force -ItemType Directory $notices | Out-Null
 foreach ($notice in @('LICENSE-MIT', 'LICENSE-APACHE', 'LICENSE-BRAND', 'ATTRIBUTION.md')) {
     $source = Join-Path $upstream $notice
-    if (Test-Path $source) { Copy-Item $source $engine -Force }
+    if (Test-Path $source) { Copy-Item $source $notices -Force }
 }
 Write-Host ("Run " + (Join-Path $target 'CCS.Main.exe'))

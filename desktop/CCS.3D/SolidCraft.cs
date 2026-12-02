@@ -8,7 +8,9 @@ public static class SolidCraft
 {
     public static async Task<string> ConvertAsync(string input, string output, CancellationToken cancellation)
     {
-        var executable = Path.Combine(AppContext.BaseDirectory, "engine", "solidcraft-cli.exe");
+        var executable = Path.Combine(AppContext.BaseDirectory, "solidcraft-cli.exe");
+        if (!File.Exists(executable))
+            executable = Path.Combine(AppContext.BaseDirectory, "engine", "solidcraft-cli.exe");
         if (!File.Exists(executable))
             throw new FileNotFoundException("SolidCraft is missing. Run Build_CCS.ps1 to build the bundled engine.", executable);
 

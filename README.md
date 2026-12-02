@@ -39,22 +39,14 @@ See [`devNotes.md`](devNotes.md): spec, plan, tasks, decisions, changelog, and t
 
 For Web drawing inspection on Windows, install the pinned PdfCraft CLI beside the Web server with `tools/Build-PdfReview.ps1`. The platform desktop shell remains buildable via `desktop/CCS.Desktop.sln`.
 
-## Build on Windows into `_Build`
+## Build on Windows for installation
 
 From the repository root, run `powershell -ExecutionPolicy Bypass -File .\Build_CCS.ps1`.
-Install Git, the .NET 8 SDK, rustup, and Visual Studio Build Tools with MSVC x64 and the Windows SDK on the build machine.
+The installer source is `_Build/Installer`. Preserve the whole directory tree when packaging. Start `CCS.Main.exe` and use **Projects** to open the bundled Web app in the browser. On first use with the sample configuration, choose the project share.
 
-| Output | Contents |
-|---|---|
-| `_Build/Web/` | `ccs-server.exe`, PdfCraft, and server settings. Edit `ccs-server.json` to set the project share. |
-| `_Build/Model3D/` | `CCS.Main.exe` and `engine/solidcraft-cli.exe`. |
-| `_Build/Engine/` | `ccs_engine.dll`. |
-| `_Build/ProjectDesktop/` | WPF project-management client and its engine DLL. |
-| `_Build/.intermediate/` | Cargo and .NET intermediate build files. |
+The same folder contains `ccs-server.exe`, `solidcraft-cli.exe`, `pdfcraft-cli.exe`, `ccs_engine.dll`, and the optional `CCS.ProjectDesktop.exe`. Shared runtime files are deduplicated when identical. An unexpected filename collision stops packaging. Rebuilding preserves `ccs-server.json`.
 
-Use `-Component Web`, `Model3D`, `Engine` or `ProjectDesktop` to build one component. Rebuilding Web preserves any existing `_Build/Web/ccs-server.json`.
-
-Visual Studio and direct .NET builds use `_Build/.intermediate/dotnet`. Direct Cargo builds launched from the repository use `_Build/.intermediate/cargo`. The standalone model build script publishes to `_Build/Model3D` by default, and the PdfCraft script stores its Cargo output in `_Build/.intermediate/pdfcraft`.
+Install Git, the .NET 8 SDK, rustup, and Visual Studio Build Tools with MSVC x64 and the Windows SDK on the build machine. Direct Visual Studio output is under `_Build/Dev`. Cargo and restore intermediates stay under `_Build/.intermediate`.
 
 ## Open CCS in Visual Studio
 
