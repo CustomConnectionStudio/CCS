@@ -452,6 +452,7 @@ P-1 real folder tree ─▶ M-1, R-1, N-1
 ## 8. Changelog
 
 ### Unreleased
+- [Model] Added Model Views and Visual Style controls at the upper left, with ViewCube at the upper right. The viewport supports click, window and crossing selection, Shift removal and Escape clear. STEP preview preserves object groups when provided by SolidCraft.
 - [Build] Published the components into one `_Build/Installer` tree, renamed the auxiliary project desktop executable, and exposed project Web from CCS.Main.
 - [Model] Added an interactive orientation cube with face, edge and corner navigation, six orthographic presets, eight isometric corners and a Home view.
 - [Model] Split the C#/WPF model app into CCS.Main, CCS.Model, CCS.3D, CCS.Geometry and CCS.Viewport. The non-UI libraries target .NET without WPF.

@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:cadview="clr-namespace:CCS.Viewport;assembly=CCS.Viewport"
         Title="CCS.Main — Custom Connection Studio"
         Icon="/Assets/CCS.ico" Width="1450" Height="880" MinWidth="800" MinHeight="500"
-        WindowState="Maximized" Background="#F7F9FC" Closing="OnClosing">
+        WindowState="Maximized" Background="#F7F9FC" Closing="OnClosing" PreviewKeyDown="CancelSelection">
   <DockPanel>
     <ToolBarTray DockPanel.Dock="Top" Background="#F7F9FC">
       <ToolBar>
@@ -45,10 +45,12 @@
           </ModelVisual3D.Content></ModelVisual3D>
           <ModelVisual3D x:Name="ModelVisual"/>
         </Viewport3D>
+          <Rectangle x:Name="SelectionBox" HorizontalAlignment="Left" VerticalAlignment="Top"
+                     IsHitTestVisible="False" Visibility="Collapsed" StrokeThickness="1"/>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top"
                       Margin="10,8" Background="#212830">
             <Menu Background="Transparent" Foreground="#FFBE58">
-              <MenuItem x:Name="ViewMenu" Header="ISO ▾">
+              <MenuItem x:Name="ViewMenu" Header="Model Views · ISO">
                 <MenuItem Header="ISO" Click="IsoView"/>
                 <MenuItem Header="TOP" Click="TopView"/>
                 <MenuItem Header="BOTTOM" Click="BottomView"/>
@@ -68,10 +70,14 @@
                 </MenuItem>
                 <Separator/>
                 <MenuItem Header="Fit" Click="FitView"/>
+                <MenuItem x:Name="GridToggle" Header="Grid" IsCheckable="True" IsChecked="True" Click="ToggleGrid"/>
+              </MenuItem>
+              <MenuItem x:Name="VisualStyleMenu" Header="Visual Style · Shaded">
+                <MenuItem Header="Shaded" Click="ChangeVisualStyle"/>
+                <MenuItem Header="Grayscale" Click="ChangeVisualStyle"/>
+                <MenuItem Header="X-Ray" Click="ChangeVisualStyle"/>
               </MenuItem>
             </Menu>
-            <CheckBox x:Name="GridToggle" IsChecked="True" Click="ToggleGrid"
-                      Foreground="#BBCDDC" VerticalAlignment="Center" Margin="8,0">Grid</CheckBox>
           </StackPanel>
           <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,10,0">
             <Button Content="Home" Click="IsoView" HorizontalAlignment="Right" Padding="7,2"

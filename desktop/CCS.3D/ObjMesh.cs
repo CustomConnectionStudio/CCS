@@ -4,13 +4,39 @@ using CCS.Geometry;
 
 namespace CCS.ThreeD;
 
-public sealed record ObjMesh(MeshData Mesh, int ObjectCount)
+public sealed record ObjMeshGroup(string Name, MeshData Mesh);
+
+public sealed record ObjMesh(IReadOnlyList<ObjMeshGroup> Groups)
 {
     public static ObjMesh Read(string path, CancellationToken cancellation)
     {
         var positions = new List<MeshPoint>();
         var indices = new List<int>();
-        var objects = 0;
+        var groups = new List<ObjMeshGroup>();
+        string name = "Mesh";
+        bool hasObjectNames = false;
+        int indexCount = 0;
+
+        void FinishGroup()
+        {
+            if (indices.Count == 0) return;
+            var localPositions = new List<MeshPoint>();
+            var localIndices = new List<int>(indices.Count);
+            var remap = new Dictionary<int, int>();
+            foreach (int originalIndex in indices)
+            {
+                cancellation.ThrowIfCancellationRequested();
+                if (!remap.TryGetValue(originalIndex, out var localIndex))
+                {
+                    localIndex = localPositions.Count;
+                    remap.Add(originalIndex, localIndex);
+                    localPositions.Add(positions[originalIndex]);
+                }
+                localIndices.Add(localIndex);
+            }
+            groups.Add(new ObjMeshGroup(name, new MeshData(localPositions, localIndices)));
+            indices.Clear();
+        }
         foreach (var line in File.ReadLines(path))
         {
             cancellation.ThrowIfCancellationRequested();
@@ -22,7 +48,12 @@ public sealed record ObjMesh(MeshData Mesh, int ObjectCount)
             switch (tokens[0])
             {
                 case "o":
-                    objects++;
+                    hasObjectNames = true;
+                    goto case "g";
+                case "g":
+                    if (tokens[0] == "g" && hasObjectNames) break;
+                    FinishGroup();
+                    name = tokens.Length > 1 ? string.Join(" ", tokens.Skip(1)) : "Mesh";
                     break;
                 case "v":
                     if (tokens.Length < 4 || positions.Count >= 2_000_000)
@@ -30,8 +61,9 @@ public sealed record ObjMesh(MeshData Mesh, int ObjectCount)
                     positions.Add(new MeshPoint(Coordinate(tokens[1]), Coordinate(tokens[2]), Coordinate(tokens[3])));
                     break;
                 case "f":
-                    if (tokens.Length < 4 || indices.Count + 3L * (tokens.Length - 3) > 6_000_000)
+                    if (tokens.Length < 4 || indexCount + 3L * (tokens.Length - 3) > 6_000_000)
                         throw new InvalidDataException("Invalid OBJ face or preview triangle limit exceeded.");
+                    indexCount += 3 * (tokens.Length - 3);
                     var first = Index(tokens[1], positions.Count);
                     var previous = Index(tokens[2], positions.Count);
                     for (var i = 3; i < tokens.Length; i++)
@@ -45,8 +77,9 @@ public sealed record ObjMesh(MeshData Mesh, int ObjectCount)
                     break;
             }
         }
-        if (indices.Count == 0) throw new InvalidDataException("SolidCraft returned no drawable triangles.");
-        return new ObjMesh(new MeshData(positions, indices), objects);
+        FinishGroup();
+        if (groups.Count == 0) throw new InvalidDataException("SolidCraft returned no drawable triangles.");
+        return new ObjMesh(groups);
     }
 
     private static double Coordinate(string text) =>
