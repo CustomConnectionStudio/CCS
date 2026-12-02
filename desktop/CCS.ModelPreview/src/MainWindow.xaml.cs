@@ -202,7 +202,15 @@ public partial class MainWindow : Window
         var name = AddField("Name", part.Name, 120);
         var mark = AddField("Mark", part.Mark, 80);
         var material = AddField("Material", part.Material, 80);
-        var apply = new Button { Content = "Apply", IsDefault = true, Margin = new Thickness(0, 12, 0, 0) };
+        var apply = new Button
+        {
+            Content = FindResource("ConfirmIcon"),
+            Style = (Style)FindResource("IconButton"),
+            ToolTip = "Apply part changes",
+            IsDefault = true,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 12, 0, 0)
+        };
         panel.Children.Add(apply);
         var editor = new Window
         {

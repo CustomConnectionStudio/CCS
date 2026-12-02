@@ -452,6 +452,7 @@ P-1 real folder tree ─▶ M-1, R-1, N-1
 ## 8. Changelog
 
 ### Unreleased
+- [Model] Converted the model window buttons to icons with tooltips and combined the orientation cube, compass ring and quarter-turn controls into one compact viewport control.
 - [Model] Added freeform lasso selection with Window, Crossing and Fence modes, retained two-click rectangles, and added a compass ring and quarter-turn controls to the orientation cube.
 - [Build] Repaired the root solution after an unresolved merge, restored the repo-relative desktop output, and removed accidentally tracked debug binaries.
 - [Model] Fixed viewport input routing with a dedicated pointer surface. Added two-click selection windows, projected click fallback, animated ViewCube clicks, cube drag orbit and viewport icon menus. Removed the on-canvas Home button.

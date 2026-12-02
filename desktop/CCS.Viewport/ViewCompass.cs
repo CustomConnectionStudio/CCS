@@ -11,7 +11,7 @@ public sealed class ViewCompass : FrameworkElement
     private static readonly Brush RingFill = new SolidColorBrush(Color.FromRgb(38, 50, 61));
     private static readonly Pen RingStroke = new(new SolidColorBrush(Color.FromRgb(110, 143, 163)), 1);
     private static readonly Typeface Font = new("Segoe UI");
-    private const double Radius = 25;
+    private double Radius => Math.Max(14, Math.Min(ActualWidth, ActualHeight) / 2 - 11);
     private double azimuth = -Math.PI / 2;
     private Point? press;
     private double previousAngle;
@@ -29,8 +29,10 @@ public sealed class ViewCompass : FrameworkElement
     protected override void OnRender(DrawingContext drawing)
     {
         base.OnRender(drawing);
-        drawing.DrawEllipse(RingFill, RingStroke, Center, Radius + 7, Radius + 7);
-        drawing.DrawEllipse(null, RingStroke, Center, Radius - 8, Radius - 8);
+        var outer = new EllipseGeometry(Center, Radius + 8, Radius + 8);
+        var inner = new EllipseGeometry(Center, Radius - 9, Radius - 9);
+        var ring = new CombinedGeometry(GeometryCombineMode.Exclude, outer, inner);
+        drawing.DrawGeometry(RingFill, RingStroke, ring);
         for (int i = 0; i < Names.Length; i++)
         {
             var location = LabelPosition(i);
@@ -38,6 +40,13 @@ public sealed class ViewCompass : FrameworkElement
                 Font, 10, i == 0 ? Brushes.Orange : Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip);
             drawing.DrawText(text, new Point(location.X - text.Width / 2, location.Y - text.Height / 2));
         }
+    }
+
+    protected override HitTestResult HitTestCore(PointHitTestParameters parameters)
+    {
+        double distance = (parameters.HitPoint - Center).Length;
+        return distance >= Radius - 10 && distance <= Radius + 9
+            ? new PointHitTestResult(this, parameters.HitPoint) : null!;
     }
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
