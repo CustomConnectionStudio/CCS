@@ -452,6 +452,7 @@ P-1 real folder tree ─▶ M-1, R-1, N-1
 ## 8. Changelog
 
 ### Unreleased
+- [T-051] Added a native C#/WPF model preview under `desktop/CCS.ModelPreview`. It opens STEP via the pinned SolidCraft CLI and inspects legacy CCS documents in read-only mode. Windows build and acceptance are pending.
 - [T-076] AI review as a parallel track: new diagram **SP-08**, `review_triggers` (2.a.iii → prelim-sd, 2.d.iii → quoting, 3.c → production), `review_gates` (2.e, 4) with waiver reason, `ai` node type (AI worker only, enforced), `actor` and `reviewsOpen` in `getRun`, web UI states. New `ai` class in generated docs. Tests: AI track runs in parallel, actor rules, re-review loop, gate + waiver.
 - [D-12] Review and AI merged into one slice (Dev 3: AI reviews outputs with PdfCraft markups). New slice **Notes & Quality** (Dev 4): notes stored on the share, shown at steps, must-check acknowledgement, `notes.search` for the AI. Spec: US-13 rewritten (AI output review), US-15 notes, FR-018/FR-019, risks R-11/R-12, phase 7 re-scoped, phase 9 notes, team split rewritten.
 - [D-11] Team split redone by feature slice: Dev 1 Platform & Projects, Dev 2 3D Model, Dev 3 PDF Review, Dev 4 AI Copilot. Each owns adapter + API module + UI + tests. Day-1 tasks X-1…X-5 remove the shared hot files (`service.rs`, `web/app.js`). One end-to-end demo per slice in sprint 1. Task owners in phases 5–7 updated.
