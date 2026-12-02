@@ -63,3 +63,7 @@ For WPF model debugging, select **CCS.Main** as the startup project. To build an
 | `CCS.3D` | SolidCraft process integration and STEP/OBJ preview exchange. |
 | `CCS.Geometry` | Shared point and mesh data without a WPF dependency. |
 | `CCS.Viewport` | WPF CAD canvas, grid and mesh rendering adapter. |
+
+### Model viewport controls
+
+Use **Model Views** and **Visual Style** at the upper left, and **ViewCube** at the upper right. Click to select an object. Drag left to right to select fully enclosed objects, or right to left to select any intersected objects. Shift removes hits from the current selection and Esc clears it. Middle-drag pans, Shift+middle-drag orbits and the wheel zooms.

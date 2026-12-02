@@ -1,0 +1,223 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Media3D;
+using CCS.Model;
+using CCS.Viewport;
+
+namespace CCS;
+
+public partial class MainWindow
+{
+    private sealed record SceneObject(string Name, GeometryModel3D Geometry, LegacyPart? Part = null);
+
+    private enum ModelStyle { Shaded, Grayscale, XRay }
+
+    private static readonly Material Shaded = MaterialFor(Color.FromRgb(73, 118, 156));
+    private static readonly Material Grayscale = MaterialFor(Color.FromRgb(172, 176, 181));
+    private static readonly Material XRay = MaterialFor(Color.FromArgb(100, 91, 165, 204));
+    private static readonly Material Highlighted = MaterialFor(Color.FromRgb(244, 168, 55));
+    private static readonly Brush WindowFill = ColorFor(Color.FromArgb(38, 65, 145, 237));
+    private static readonly Brush WindowBorder = ColorFor(Color.FromRgb(94, 168, 255));
+    private static readonly Brush CrossingFill = ColorFor(Color.FromArgb(48, 70, 183, 107));
+    private static readonly Brush CrossingBorder = ColorFor(Color.FromRgb(105, 221, 143));
+    private static readonly DoubleCollection CrossingDash = new() { 4, 3 };
+
+    private readonly List<SceneObject> scene = [];
+    private readonly HashSet<SceneObject> selection = [];
+    private readonly Dictionary<LegacyPart, TreeViewItem> legacyNodes = [];
+    private readonly Dictionary<SceneObject, TreeViewItem> stepNodes = [];
+    private bool syncingBrowser;
+    private ModelStyle modelStyle;
+
+    private static Brush ColorFor(Color color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+
+    private static Material MaterialFor(Color color)
+    {
+        var material = new DiffuseMaterial(ColorFor(color));
+        material.Freeze();
+        return material;
+    }
+
+    private void SetScene(IEnumerable<SceneObject> objects)
+    {
+        selection.Clear();
+        stepNodes.Clear();
+        scene.Clear();
+        scene.AddRange(objects);
+        var group = new Model3DGroup();
+        foreach (var entry in scene) group.Children.Add(entry.Geometry);
+        ModelVisual.Content = group;
+        PaintScene();
+        bounds = group.Bounds;
+        Fit();
+    }
+
+    private void ChangeVisualStyle(object sender, RoutedEventArgs e)
+    {
+        var name = (string)((MenuItem)sender).Header;
+        modelStyle = name switch
+        {
+            "Grayscale" => ModelStyle.Grayscale,
+            "X-Ray" => ModelStyle.XRay,
+            _ => ModelStyle.Shaded
+        };
+        VisualStyleMenu.Header = "Visual Style · " + name;
+        PaintScene();
+    }
+
+    private void PaintScene()
+    {
+        var style = modelStyle switch
+        {
+            ModelStyle.Grayscale => Grayscale,
+            ModelStyle.XRay => XRay,
+            _ => Shaded
+        };
+        foreach (var entry in scene)
+        {
+            var material = selection.Contains(entry) ? Highlighted : style;
+            entry.Geometry.Material = material;
+            entry.Geometry.BackMaterial = material;
+        }
+    }
+
+    private void SelectSceneSingle(SceneObject? entry, LegacyPart? partWithoutMesh = null)
+    {
+        selection.Clear();
+        if (entry != null) selection.Add(entry);
+        UpdateSelection(partWithoutMesh);
+    }
+
+    private void UpdateSelection(LegacyPart? partWithoutMesh = null)
+    {
+        PaintScene();
+        var one = selection.Count == 1 ? selection.First() : null;
+        selectedPart = one?.Part ?? partWithoutMesh;
+        UpdateActions();
+        if (selectedPart is { } part)
+        {
+            Properties.ItemsSource = new[]
+            {
+                new ModelProperty("Part", part.Name), new ModelProperty("Kind", part.Kind),
+                new ModelProperty("Mark", part.Mark), new ModelProperty("Material", part.Material),
+                new ModelProperty("Preview", part.Mesh == null ? "Unsupported or absent" : "Available")
+            };
+        }
+        else if (one != null)
+        {
+            Properties.ItemsSource = new[]
+            {
+                new ModelProperty("Object", one.Name),
+                new ModelProperty("Preview triangles", (((MeshGeometry3D)one.Geometry.Geometry).TriangleIndices.Count / 3).ToString("N0"))
+            };
+        }
+        else if (selectedModel is { } model)
+        {
+            Properties.ItemsSource = new[]
+            {
+                new ModelProperty("Model", model.Name), new ModelProperty("Parts", model.Parts.Length.ToString()),
+                new ModelProperty("With preview", scene.Count.ToString()), new ModelProperty("Selected", selection.Count.ToString())
+            };
+        }
+        else if (sourceName != null)
+        {
+            Properties.ItemsSource = new[]
+            {
+                new ModelProperty("Model", sourceName), new ModelProperty("Engine", "SolidCraft"),
+                new ModelProperty("Preview objects", scene.Count.ToString()),
+                new ModelProperty("Preview triangles", scene.Sum(o => ((MeshGeometry3D)o.Geometry.Geometry).TriangleIndices.Count / 3).ToString("N0")),
+                new ModelProperty("Selected", selection.Count.ToString())
+            };
+        }
+        SetStatus(selection.Count == 1 ? $"Selected {one!.Part?.Name ?? one.Name}." : $"{selection.Count} objects selected.");
+    }
+
+    private void DrawSelectionBox(Point start, Point end)
+    {
+        if ((end - start).Length < 4)
+        {
+            SelectionBox.Visibility = Visibility.Collapsed;
+            return;
+        }
+        var area = new Rect(start, end);
+        var crossing = end.X < start.X;
+        SelectionBox.Margin = new Thickness(area.X, area.Y, 0, 0);
+        SelectionBox.Width = area.Width;
+        SelectionBox.Height = area.Height;
+        SelectionBox.Fill = crossing ? CrossingFill : WindowFill;
+        SelectionBox.Stroke = crossing ? CrossingBorder : WindowBorder;
+        SelectionBox.StrokeDashArray = crossing ? CrossingDash : null;
+        SelectionBox.Visibility = Visibility.Visible;
+    }
+
+    private void SelectAt(Point start, Point end, bool subtract)
+    {
+        List<SceneObject> matches;
+        if ((end - start).Length < 4)
+        {
+            matches = HitObject(end) is { } entry ? [entry] : [];
+        }
+        else
+        {
+            var area = new Rect(start, end);
+            var projected = new ProjectedMeshSelection(Camera, Canvas.RenderSize);
+            matches = scene.Where(entry => entry.Geometry.Geometry is MeshGeometry3D mesh &&
+                projected.Matches(mesh, area, end.X < start.X)).ToList();
+        }
+        if (subtract) selection.ExceptWith(matches);
+        else selection.UnionWith(matches);
+        UpdateSelection();
+        SyncBrowserSelection();
+    }
+
+    private void SyncBrowserSelection()
+    {
+        syncingBrowser = true;
+        try
+        {
+            TreeViewItem? desired = null;
+            if (selection.Count == 1)
+            {
+                var entry = selection.First();
+                desired = entry.Part == null ? stepNodes.GetValueOrDefault(entry)
+                    : legacyNodes.GetValueOrDefault(entry.Part);
+            }
+            if (desired != null) desired.IsSelected = true;
+            else if (Browser.SelectedItem is TreeViewItem previous) previous.IsSelected = false;
+        }
+        finally { syncingBrowser = false; }
+    }
+
+    private SceneObject? HitObject(Point position)
+    {
+        GeometryModel3D? model = null;
+        double distance = double.PositiveInfinity;
+        VisualTreeHelper.HitTest(Canvas, null, result =>
+        {
+            if (result is RayMeshGeometry3DHitTestResult ray &&
+                ray.ModelHit is GeometryModel3D geometry && ray.DistanceToRayOrigin < distance)
+            {
+                distance = ray.DistanceToRayOrigin;
+                model = geometry;
+            }
+            return HitTestResultBehavior.Continue;
+        }, new PointHitTestParameters(position));
+        return model == null ? null : scene.FirstOrDefault(entry => ReferenceEquals(entry.Geometry, model));
+    }
+
+    private void CancelSelection(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || (selection.Count == 0 && selectedPart == null && dragStart == null)) return;
+        if (dragStart != null) DrawingArea.ReleaseMouseCapture();
+        SelectSceneSingle(null);
+        SyncBrowserSelection();
+        e.Handled = true;
+    }
+}

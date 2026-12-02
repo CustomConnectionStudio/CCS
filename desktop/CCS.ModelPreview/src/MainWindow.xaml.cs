@@ -128,6 +128,7 @@ public partial class MainWindow : Window
             dirty = false;
             legacyPath = dialog.FileName;
             Browser.Items.Clear();
+            legacyNodes.Clear();
             var documentNode = new TreeViewItem { Header = Path.GetFileName(legacyPath), IsExpanded = true };
             Browser.Items.Add(documentNode);
             TreeViewItem? active = null;
@@ -136,14 +137,15 @@ public partial class MainWindow : Window
                 var modelNode = new TreeViewItem { Header = model.Name, IsExpanded = true };
                 modelNode.Selected += (_, e) =>
                 {
-                    if (!ReferenceEquals(e.OriginalSource, modelNode)) return;
+                    if (syncingBrowser || !ReferenceEquals(e.OriginalSource, modelNode)) return;
                     ShowLegacyModel(model, null);
                 };
                 foreach (var part in model.Parts)
                 {
                     var partNode = new TreeViewItem { Header = PartHeader(part), Tag = part };
-                    partNode.Selected += (_, _) => ShowLegacyModel(model, part);
+                    partNode.Selected += (_, _) => { if (!syncingBrowser) ShowLegacyModel(model, part); };
                     modelNode.Items.Add(partNode);
+                    legacyNodes.Add(part, partNode);
                 }
                 documentNode.Items.Add(modelNode);
                 if (ReferenceEquals(model, document.Models[document.Active])) active = modelNode;
@@ -155,28 +157,14 @@ public partial class MainWindow : Window
 
     private void ShowLegacyModel(LegacyModel model, LegacyPart? selected)
     {
-        selectedModel = model;
-        selectedPart = selected;
-        UpdateActions();
-        var group = new Model3DGroup();
-        var standard = new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(73, 118, 156)));
-        var highlight = new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(225, 145, 46)));
-        foreach (var part in model.Parts)
+        if (!ReferenceEquals(selectedModel, model))
         {
-            if (part.Mesh == null) continue;
-            var material = ReferenceEquals(part, selected) ? highlight : standard;
-            group.Children.Add(new GeometryModel3D(ViewportMesh.From(part.Mesh), material) { BackMaterial = material });
+            selectedModel = model;
+            SetScene(model.Parts.Where(part => part.Mesh != null).Select(part =>
+                new SceneObject(part.Name, new GeometryModel3D { Geometry = ViewportMesh.From(part.Mesh!) }, part)));
         }
-        ModelVisual.Content = group;
-        bounds = group.Bounds;
-        var shown = group.Children.Count;
-        Properties.ItemsSource = selected == null
-            ? new[] { new ModelProperty("Model", model.Name), new ModelProperty("Parts", model.Parts.Length.ToString()), new ModelProperty("With preview", shown.ToString()) }
-            : new[] { new ModelProperty("Part", selected.Name), new ModelProperty("Kind", selected.Kind),
-                new ModelProperty("Mark", selected.Mark), new ModelProperty("Material", selected.Material),
-                new ModelProperty("Preview", selected.Mesh == null ? "Unsupported or absent" : "Available") };
-        Fit();
-        SetStatus($"CCS · {shown}/{model.Parts.Length} parts shown · {model.Name}");
+        var entry = selected == null ? null : scene.FirstOrDefault(item => ReferenceEquals(item.Part, selected));
+        SelectSceneSingle(entry, entry == null ? selected : null);
     }
 
     private static string PartHeader(LegacyPart part) =>
@@ -228,8 +216,7 @@ public partial class MainWindow : Window
         part.Mark = mark.Text.Trim();
         part.Material = material.Text.Trim();
         dirty = true;
-        if (Browser.SelectedItem is TreeViewItem node && ReferenceEquals(node.Tag, part))
-            node.Header = PartHeader(part);
+        if (legacyNodes.TryGetValue(part, out var node)) node.Header = PartHeader(part);
         ShowLegacyModel(selectedModel, part);
         SetStatus("Part metadata updated. Save Edited As to write a CCS file.");
     }
@@ -310,16 +297,16 @@ public partial class MainWindow : Window
                 var diagnostics = await SolidCraft.ConvertAsync(staged, obj, token);
                 if (new FileInfo(obj).Length > 250_000_000)
                     throw new InvalidDataException("The generated mesh exceeds the preview size limit.");
-                var (result, preview) = await Task.Run(() =>
+                var previews = await Task.Run(() =>
                 {
                     var decoded = ObjMesh.Read(obj, token);
-                    token.ThrowIfCancellationRequested();
-                    return (decoded, ViewportMesh.From(decoded.Mesh));
+                    return decoded.Groups.Select(group =>
+                    {
+                        token.ThrowIfCancellationRequested();
+                        return (group.Name, Mesh: ViewportMesh.From(group.Mesh));
+                    }).ToArray();
                 }, token);
                 token.ThrowIfCancellationRequested();
-                var material = new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(73, 118, 156)));
-                ModelVisual.Content = new GeometryModel3D(preview, material) { BackMaterial = material };
-                bounds = preview.Bounds;
                 DeleteTemp(modelFolder);
                 modelFolder = folder;
                 legacyDocument = null;
@@ -330,17 +317,24 @@ public partial class MainWindow : Window
                 folder = null;
                 sourceName = Path.GetFileName(dialog.FileName);
                 Browser.Items.Clear();
-                Browser.Items.Add(new TreeViewItem { Header = sourceName, IsSelected = true });
-                Properties.ItemsSource = new[]
+                legacyNodes.Clear();
+                SetScene(previews.Select(group =>
+                    new SceneObject(group.Name, new GeometryModel3D { Geometry = group.Mesh })));
+                var fileNode = new TreeViewItem { Header = sourceName, IsExpanded = true };
+                fileNode.Selected += (_, e) =>
                 {
-                    new ModelProperty("Engine", "SolidCraft"),
-                    new ModelProperty("OBJ objects", result.ObjectCount.ToString("N0")),
-                    new ModelProperty("Preview triangles", (result.Mesh.TriangleIndices.Count / 3).ToString("N0")),
-                    new ModelProperty("Preview width", Format(bounds.SizeX)),
-                    new ModelProperty("Preview depth", Format(bounds.SizeY)),
-                    new ModelProperty("Preview height", Format(bounds.SizeZ))
+                    if (!syncingBrowser && ReferenceEquals(e.OriginalSource, fileNode)) SelectSceneSingle(null);
                 };
-                Fit();
+                foreach (var entry in scene)
+                {
+                    var node = new TreeViewItem { Header = entry.Name };
+                    node.Selected += (_, _) => { if (!syncingBrowser) SelectSceneSingle(entry); };
+                    fileNode.Items.Add(node);
+                    stepNodes.Add(entry, node);
+                }
+                Browser.Items.Add(fileNode);
+                fileNode.IsSelected = true;
+                UpdateSelection();
                 ReportResult($"Opened {sourceName}.", diagnostics);
             }
             finally { DeleteTemp(folder); }
@@ -522,7 +516,7 @@ public partial class MainWindow : Window
     {
         yaw = azimuth;
         pitch = elevation;
-        ViewMenu.Header = name + " ▾";
+        ViewMenu.Header = "Model Views · " + name;
         Fit();
     }
 
@@ -560,6 +554,7 @@ public partial class MainWindow : Window
     private void StartDrag(object sender, MouseButtonEventArgs e)
     {
         if (e.Source != DrawingArea || e.ChangedButton is not (MouseButton.Left or MouseButton.Middle)) return;
+        if (e.ChangedButton == MouseButton.Left && (operation != null || scene.Count == 0)) return;
         if (e.ChangedButton == MouseButton.Middle && e.ClickCount == 2)
         {
             Fit();
@@ -576,6 +571,11 @@ public partial class MainWindow : Window
     {
         if (dragStart is not Point start) return;
         var position = e.GetPosition(DrawingArea);
+        if (dragButton == MouseButton.Left)
+        {
+            DrawSelectionBox(start, position);
+            return;
+        }
         var delta = position - start;
         if (dragButton == MouseButton.Middle && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
         {
@@ -588,7 +588,7 @@ public partial class MainWindow : Window
         {
             yaw -= delta.X * 0.01;
             pitch = Math.Clamp(pitch + delta.Y * 0.01, -Math.PI / 2, Math.PI / 2);
-            ViewMenu.Header = "3D ▾";
+            ViewMenu.Header = "Model Views · 3D";
         }
         dragStart = position;
         UpdateCamera();
@@ -596,11 +596,19 @@ public partial class MainWindow : Window
 
     private void EndDrag(object sender, MouseButtonEventArgs e)
     {
-        if (dragStart != null && e.ChangedButton == dragButton)
-            DrawingArea.ReleaseMouseCapture();
+        if (dragStart is not Point start || e.ChangedButton != dragButton) return;
+        var end = e.GetPosition(DrawingArea);
+        DrawingArea.ReleaseMouseCapture();
+        if (dragButton == MouseButton.Left)
+            SelectAt(start, end, (Keyboard.Modifiers & ModifierKeys.Shift) != 0);
+        e.Handled = true;
     }
 
-    private void LostDrag(object sender, MouseEventArgs e) => dragStart = null;
+    private void LostDrag(object sender, MouseEventArgs e)
+    {
+        dragStart = null;
+        SelectionBox.Visibility = Visibility.Collapsed;
+    }
 
     private static string Format(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
     public sealed record ModelProperty(string Name, string Value);
