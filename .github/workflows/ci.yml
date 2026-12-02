@@ -47,6 +47,9 @@ jobs:
         working-directory: desktop
         run: dotnet publish Ccs.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o ../dist/CCS-Desktop
 
+      - name: Build WPF model workspace
+        run: dotnet build desktop/CCS.ModelPreview/src/CCS.csproj -c Release -r win-x64
+
       - name: Package
         shell: pwsh
         run: |

@@ -1,7 +1,5 @@
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$commit = '6d4810c50677641b61888c401b9945178e18b5c4'
-$upstream = Join-Path $root 'tools\solidcraft'
 $target = Join-Path $root '_Build'
 $triple = 'x86_64-pc-windows-msvc'
 
@@ -10,13 +8,10 @@ function Invoke-Checked([string]$Command, [string[]]$CommandArgs) {
     if ($LASTEXITCODE -ne 0) { throw "$Command failed with exit code $LASTEXITCODE." }
 }
 
-if (-not (Test-Path (Join-Path $upstream '.git'))) {
-    Invoke-Checked git @('init', $upstream)
-    Invoke-Checked git @('-C', $upstream, 'remote', 'add', 'origin', 'https://github.com/tangency-labs/solidcraft.git')
-}
-Invoke-Checked git @('-C', $upstream, 'fetch', '--depth', '1', 'origin', $commit)
-Invoke-Checked git @('-C', $upstream, 'checkout', '--detach', $commit)
-Invoke-Checked git @('-C', $upstream, 'submodule', 'update', '--init', '--recursive', '--depth', '1')
+$repo = & git -C $root rev-parse --show-toplevel
+if ($LASTEXITCODE -ne 0) { throw 'Run this script from a Git clone of CCS.' }
+Invoke-Checked git @('-C', $repo, 'submodule', 'update', '--init', '--recursive', '--depth', '1', '--', 'third_party/solidcraft')
+$upstream = Join-Path $repo 'third_party/solidcraft'
 
 Push-Location $upstream
 try {

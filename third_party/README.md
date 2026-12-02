@@ -29,3 +29,7 @@ git commit -m "Bump pdfcraft to <sha>"
 Record every bump in `devNotes.md › Changelog` with the old and new commit.
 
 Toolchains: SolidCraft pins Rust **1.99.1** (`solidcraft/rust-toolchain.toml`). Build it from its own folder so its toolchain file applies.
+
+## Application boundaries
+
+The C#/WPF Desktop workspace works with models and builds only SolidCraft. PdfCraft belongs to the drawing review workflow in the project platform. Run `tools/Build-PdfReview.ps1` on Windows to build its CLI separately for review integration. The workflow integration is pending.

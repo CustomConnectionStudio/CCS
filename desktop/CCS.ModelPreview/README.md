@@ -4,14 +4,14 @@ A native C#/WPF implementation of the STEP viewing and exchange workflow. The la
 
 ## Windows x64 build
 
-Use Windows with the .NET 8 SDK, Git, rustup, and Visual Studio Build Tools with MSVC and the Windows SDK. From this folder run:
+Use Windows with the .NET 8 SDK, Git, rustup, and Visual Studio Build Tools with MSVC and the Windows SDK. From `desktop/CCS.ModelPreview` in a CCS Git clone, run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\Build_CCS.ps1
 .\_Build\CCS.exe
 ```
 
-The script fetches the CCS repository's SolidCraft pin and builds the headless Rust CLI. The published app runs the bundled engine locally and does not require the SolidCraft GUI or a network connection. The build downloads dependencies. Keep the entire _Build folder together.
+The script initializes the pinned `third_party/solidcraft` submodule and builds the headless Rust CLI. The published app runs the bundled engine locally and does not require the SolidCraft GUI or a network connection. The build downloads dependencies. Keep the entire _Build folder together.
 
 ## Model review
 

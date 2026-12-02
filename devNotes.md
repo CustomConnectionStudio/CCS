@@ -452,6 +452,13 @@ P-1 real folder tree ─▶ M-1, R-1, N-1
 ## 8. Changelog
 
 ### Unreleased
+
+### 2026-12-02 — v0.1.0 (consolidated baseline)
+- Added a root version and aligned the WPF model workspace assembly version.
+- Consolidated the project lifecycle platform and the native C#/WPF model workspace. The model workspace covers STEP review and exchange and read-only legacy CCS file inspection.
+- Added the WPF model workspace to the Windows CI build. The SolidCraft and PdfCraft source builds and Windows acceptance are tracked separately.
+- Legacy editing, IFC, 2D drawing production, BOM and the PdfCraft review workflow remain pending.
+- [T-052] Desktop is the model workspace. It builds the pinned SolidCraft submodule for STEP exchange. PdfCraft is built separately for project drawing review, with platform integration pending.
 - [T-051] Added a native C#/WPF model preview under `desktop/CCS.ModelPreview`. It opens STEP via the pinned SolidCraft CLI and inspects legacy CCS documents in read-only mode. Windows build and acceptance are pending.
 - [T-076] AI review as a parallel track: new diagram **SP-08**, `review_triggers` (2.a.iii → prelim-sd, 2.d.iii → quoting, 3.c → production), `review_gates` (2.e, 4) with waiver reason, `ai` node type (AI worker only, enforced), `actor` and `reviewsOpen` in `getRun`, web UI states. New `ai` class in generated docs. Tests: AI track runs in parallel, actor rules, re-review loop, gate + waiver.
 - [D-12] Review and AI merged into one slice (Dev 3: AI reviews outputs with PdfCraft markups). New slice **Notes & Quality** (Dev 4): notes stored on the share, shown at steps, must-check acknowledgement, `notes.search` for the AI. Spec: US-13 rewritten (AI output review), US-15 notes, FR-018/FR-019, risks R-11/R-12, phase 7 re-scoped, phase 9 notes, team split rewritten.
