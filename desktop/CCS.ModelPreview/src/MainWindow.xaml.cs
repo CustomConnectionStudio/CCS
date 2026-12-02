@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using System.Diagnostics;
+using System.Text.Json;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -16,6 +18,8 @@ namespace CCS;
 public partial class MainWindow : Window
 {
     private CancellationTokenSource? operation;
+    private Process? projectServer;
+    private Uri? projectUrl;
     private string? modelFolder;
     private LegacyDocument? legacyDocument;
     private string? legacyPath;
@@ -36,6 +40,62 @@ public partial class MainWindow : Window
         Canvas.SizeChanged += (_, _) => UpdateCamera();
         Loaded += (_, _) => Fit();
         ViewCube.ViewRequested += (_, direction) => SetView(direction);
+    }
+
+    private void OpenProjectWeb(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (projectServer is { HasExited: false } && projectUrl != null)
+            {
+                using var browser = Process.Start(new ProcessStartInfo(projectUrl.AbsoluteUri) { UseShellExecute = true });
+                return;
+            }
+
+            var directory = AppContext.BaseDirectory;
+            var executable = Path.Combine(directory, "ccs-server.exe");
+            if (!File.Exists(executable))
+            {
+                SetStatus("Build the full CCS installer output to enable Projects.");
+                return;
+            }
+
+            var settingsPath = Path.Combine(directory, "ccs-server.json");
+            var host = "127.0.0.1";
+            var port = 8080;
+            string? projectRoot = null;
+            if (File.Exists(settingsPath))
+            {
+                using var settings = JsonDocument.Parse(File.ReadAllBytes(settingsPath));
+                var config = settings.RootElement;
+                if (config.TryGetProperty("root", out var rootValue)) projectRoot = rootValue.GetString();
+                if (config.TryGetProperty("host", out var hostValue)) host = hostValue.GetString() ?? host;
+                if (config.TryGetProperty("port", out var portValue)) port = portValue.GetInt32();
+            }
+            if (string.IsNullOrWhiteSpace(projectRoot) || projectRoot == @"\\fileserver\Projects")
+            {
+                var picker = new OpenFolderDialog { Title = "Choose the CCS project folder" };
+                if (picker.ShowDialog(this) != true) return;
+                projectRoot = picker.FolderName;
+            }
+
+            var browserHost = host is "0.0.0.0" or "::" ? "localhost" : host;
+            var url = new UriBuilder("http", browserHost, port).Uri;
+            var start = new ProcessStartInfo(executable) { WorkingDirectory = directory, UseShellExecute = false };
+            start.ArgumentList.Add("--root");
+            start.ArgumentList.Add(projectRoot);
+            projectServer?.Dispose();
+            projectServer = null;
+            projectServer = Process.Start(start) ?? throw new IOException("Could not start the CCS project server.");
+            projectUrl = url;
+            SetStatus($"Opening Projects at {url}.");
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception
+            or JsonException or ArgumentException or InvalidOperationException or FormatException)
+        {
+            SetStatus(error.Message);
+            MessageBox.Show(this, error.Message, "CCS Projects", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private async void OpenStep(object sender, RoutedEventArgs e) => await OpenAsync();
@@ -391,6 +451,7 @@ public partial class MainWindow : Window
             return;
         }
         if (!CanDiscard()) { e.Cancel = true; return; }
+        projectServer?.Dispose();
         DeleteTemp(modelFolder);
     }
 

@@ -82,9 +82,9 @@ jobs:
         working-directory: desktop
         run: dotnet test Ccs.Engine.Tests -c Release
 
-      - name: Publish WPF app
-        working-directory: desktop
-        run: dotnet publish Ccs.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o ../_Build/ProjectDesktop
+      - name: Publish the project desktop through the installer build
+        shell: pwsh
+        run: .\Build_CCS.ps1 -Component ProjectDesktop
 
       - name: Build WPF model workspace
         run: dotnet build desktop/CCS.ModelPreview/src/CCS.Main.csproj -c Release -r win-x64
@@ -96,9 +96,8 @@ jobs:
           Copy-Item _Build/.intermediate/cargo/release/ccs-server.exe _Build/Web/
           Copy-Item web/deploy/ccs-server.example.json _Build/Web/ccs-server.json
           Copy-Item web/deploy/README-web.txt _Build/Web/README.txt
-          Copy-Item _Build/.intermediate/cargo/release/ccs_engine.dll _Build/ProjectDesktop/ -Force
           Compress-Archive -Path _Build/Web/* -DestinationPath _Build/CCS-Web.zip
-          Compress-Archive -Path _Build/ProjectDesktop/* -DestinationPath _Build/CCS-Desktop.zip
+          Compress-Archive -Path _Build/Installer/* -DestinationPath _Build/CCS-Desktop.zip
 
       - uses: actions/upload-artifact@v4
         with:

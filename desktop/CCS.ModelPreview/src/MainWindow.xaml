@@ -6,6 +6,8 @@
   <DockPanel>
     <ToolBarTray DockPanel.Dock="Top" Background="#F7F9FC">
       <ToolBar>
+        <Button Click="OpenProjectWeb">Projects</Button>
+        <Separator/>
         <Button x:Name="OpenCcsButton" Click="OpenCcs">Open CCS</Button>
         <Button x:Name="SaveCopyButton" Click="SaveCopy" IsEnabled="False">Save CCS Copy</Button>
         <Button x:Name="EditPartButton" Click="EditPart" IsEnabled="False">Edit Part</Button>

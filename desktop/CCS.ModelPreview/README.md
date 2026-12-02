@@ -8,10 +8,10 @@ Use Windows with the .NET 8 SDK, Git, rustup, and Visual Studio Build Tools with
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\Build_CCS.ps1
-..\..\_Build\Model3D\CCS.Main.exe
+..\..\_Build\Installer\CCS.Main.exe
 ```
 
-The script initializes the pinned `third_party/solidcraft` submodule and builds the headless Rust CLI. The published app runs the bundled engine locally and does not require the SolidCraft GUI or a network connection. The build downloads dependencies. Keep the entire `_Build/Model3D` folder together for deployment. Visual Studio builds under `_Build/.intermediate/dotnet`. For STEP debugging, place the published `engine/solidcraft-cli.exe` next to the Debug executable in an `engine` subfolder.
+The script initializes the pinned `third_party/solidcraft` submodule and builds the headless Rust CLI. The published app runs the bundled engine locally and does not require the SolidCraft GUI or a network connection. The build downloads dependencies. Keep the entire `_Build/Installer` folder together for deployment. Visual Studio builds under `_Build/Dev`. For STEP debugging, copy `solidcraft-cli.exe` from the installer source next to the Debug executable.
 
 ## Model review
 

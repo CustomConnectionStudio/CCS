@@ -3,7 +3,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
-    <AssemblyName>CCS</AssemblyName>
+    <AssemblyName>CCS.ProjectDesktop</AssemblyName>
     <RootNamespace>Ccs.Desktop</RootNamespace>
     <Description>CCS desktop app (WPF). Engine: ccs_engine.dll.</Description>
     <!-- lets `dotnet build` of this project run on non-Windows CI for compile checks -->
