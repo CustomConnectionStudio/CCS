@@ -16,6 +16,9 @@ public partial class MainWindow : Window
     private string? modelFolder;
     private LegacyDocument? legacyDocument;
     private string? legacyPath;
+    private LegacyModel? selectedModel;
+    private LegacyPart? selectedPart;
+    private bool dirty;
     private string? sourceName;
     private Rect3D bounds = Rect3D.Empty;
     private Point? orbitStart;
@@ -38,7 +41,7 @@ public partial class MainWindow : Window
     {
         if (operation != null) return;
         var dialog = new OpenFileDialog { Filter = "CCS documents|*.ccs" };
-        if (dialog.ShowDialog(this) != true) return;
+        if (dialog.ShowDialog(this) != true || !CanDiscard()) return;
         await RunAsync("Opening CCS document…", async token =>
         {
             var document = await Task.Run(() => LegacyDocument.Open(dialog.FileName, token), token);
@@ -46,6 +49,7 @@ public partial class MainWindow : Window
             DeleteTemp(modelFolder);
             modelFolder = null;
             legacyDocument = document;
+            dirty = false;
             legacyPath = dialog.FileName;
             Browser.Items.Clear();
             var documentNode = new TreeViewItem { Header = Path.GetFileName(legacyPath), IsExpanded = true };
@@ -61,7 +65,7 @@ public partial class MainWindow : Window
                 };
                 foreach (var part in model.Parts)
                 {
-                    var partNode = new TreeViewItem { Header = part.Mesh == null ? part.Name + " (no preview)" : part.Name };
+                    var partNode = new TreeViewItem { Header = PartHeader(part), Tag = part };
                     partNode.Selected += (_, _) => ShowLegacyModel(model, part);
                     modelNode.Items.Add(partNode);
                 }
@@ -75,6 +79,9 @@ public partial class MainWindow : Window
 
     private void ShowLegacyModel(LegacyModel model, LegacyPart? selected)
     {
+        selectedModel = model;
+        selectedPart = selected;
+        UpdateActions();
         var group = new Model3DGroup();
         var standard = new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(73, 118, 156)));
         var highlight = new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(225, 145, 46)));
@@ -93,7 +100,98 @@ public partial class MainWindow : Window
                 new ModelProperty("Mark", selected.Mark), new ModelProperty("Material", selected.Material),
                 new ModelProperty("Preview", selected.Mesh == null ? "Unsupported or absent" : "Available") };
         Fit();
-        SetStatus($"CCS read-only · {shown}/{model.Parts.Length} parts shown · {model.Name}");
+        SetStatus($"CCS · {shown}/{model.Parts.Length} parts shown · {model.Name}");
+    }
+
+    private static string PartHeader(LegacyPart part) =>
+        part.Mesh == null ? part.Name + " (no preview)" : part.Name;
+
+    private bool CanDiscard() => !dirty || MessageBox.Show(this,
+        "Discard unsaved part edits?", "CCS", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+
+    private void UpdateActions()
+    {
+        SaveEditedButton.IsEnabled = operation == null && dirty;
+        EditPartButton.IsEnabled = operation == null && selectedPart != null;
+        BomButton.IsEnabled = operation == null && selectedModel?.Parts.Length > 0;
+    }
+
+    private void EditPart(object sender, RoutedEventArgs e)
+    {
+        if (operation != null || selectedPart == null || selectedModel == null) return;
+        var part = selectedPart;
+        var panel = new StackPanel { Margin = new Thickness(16) };
+        TextBox AddField(string label, string value, int maximum)
+        {
+            panel.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0, 6, 0, 2) });
+            var field = new TextBox { Text = value, MaxLength = maximum, MinWidth = 320 };
+            panel.Children.Add(field);
+            return field;
+        }
+        var name = AddField("Name", part.Name, 120);
+        var mark = AddField("Mark", part.Mark, 80);
+        var material = AddField("Material", part.Material, 80);
+        var apply = new Button { Content = "Apply", IsDefault = true, Margin = new Thickness(0, 12, 0, 0) };
+        panel.Children.Add(apply);
+        var editor = new Window
+        {
+            Owner = this, Title = "Edit part metadata", SizeToContent = SizeToContent.WidthAndHeight,
+            ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = panel
+        };
+        apply.Click += (_, _) =>
+        {
+            if (string.IsNullOrWhiteSpace(name.Text) || string.IsNullOrWhiteSpace(material.Text))
+            {
+                MessageBox.Show(editor, "Enter a name and material.", "CCS");
+                return;
+            }
+            editor.DialogResult = true;
+        };
+        if (editor.ShowDialog() != true) return;
+        part.Name = name.Text.Trim();
+        part.Mark = mark.Text.Trim();
+        part.Material = material.Text.Trim();
+        dirty = true;
+        if (Browser.SelectedItem is TreeViewItem node && ReferenceEquals(node.Tag, part))
+            node.Header = PartHeader(part);
+        ShowLegacyModel(selectedModel, part);
+        SetStatus("Part metadata updated. Save Edited As to write a CCS file.");
+    }
+
+    private async void SaveEdited(object sender, RoutedEventArgs e)
+    {
+        if (operation != null || legacyDocument == null || legacyPath == null || !dirty) return;
+        var document = legacyDocument;
+        var dialog = new SaveFileDialog
+        {
+            Filter = "CCS documents|*.ccs", DefaultExt = "ccs",
+            FileName = Path.GetFileNameWithoutExtension(legacyPath) + "_edited.ccs"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        if (Path.GetFullPath(dialog.FileName).Equals(Path.GetFullPath(legacyPath), StringComparison.OrdinalIgnoreCase))
+        {
+            SetStatus("Choose a different path for the edited CCS document.");
+            return;
+        }
+        await RunAsync("Saving edited CCS document…", async token =>
+        {
+            await document.SaveEditedAsync(dialog.FileName, token);
+            dirty = false;
+            SetStatus($"Saved {Path.GetFileName(dialog.FileName)}.");
+        });
+    }
+
+    private async void ExportBom(object sender, RoutedEventArgs e)
+    {
+        if (operation != null || selectedModel == null) return;
+        var model = selectedModel;
+        var dialog = new SaveFileDialog { Filter = "CSV files|*.csv", DefaultExt = "csv", FileName = "PartList.csv" };
+        if (dialog.ShowDialog(this) != true) return;
+        await RunAsync("Exporting part list…", async token =>
+        {
+            await LegacyDocument.ExportPartListAsync(dialog.FileName, model, token);
+            SetStatus($"Exported {model.Parts.Length} part rows.");
+        });
     }
 
     private async Task SaveCopyAsync()
@@ -123,7 +221,7 @@ public partial class MainWindow : Window
     {
         if (operation != null) return;
         var dialog = new OpenFileDialog { Filter = "STEP files|*.step;*.stp;*.ste" };
-        if (dialog.ShowDialog(this) != true) return;
+        if (dialog.ShowDialog(this) != true || !CanDiscard()) return;
 
         await RunAsync("Opening STEP with SolidCraft…", async token =>
         {
@@ -145,6 +243,9 @@ public partial class MainWindow : Window
                 modelFolder = folder;
                 legacyDocument = null;
                 legacyPath = null;
+                selectedModel = null;
+                selectedPart = null;
+                dirty = false;
                 folder = null;
                 sourceName = Path.GetFileName(dialog.FileName);
                 Browser.Items.Clear();
@@ -198,6 +299,7 @@ public partial class MainWindow : Window
     {
         using var cancellation = new CancellationTokenSource();
         operation = cancellation;
+        UpdateActions();
         OpenButton.IsEnabled = false;
         OpenCcsButton.IsEnabled = false;
         SaveCopyButton.IsEnabled = false;
@@ -214,6 +316,7 @@ public partial class MainWindow : Window
         finally
         {
             operation = null;
+            UpdateActions();
             OpenButton.IsEnabled = true;
             OpenCcsButton.IsEnabled = true;
             SaveCopyButton.IsEnabled = legacyDocument != null;
@@ -266,6 +369,7 @@ public partial class MainWindow : Window
             e.Cancel = true;
             return;
         }
+        if (!CanDiscard()) { e.Cancel = true; return; }
         DeleteTemp(modelFolder);
     }
 

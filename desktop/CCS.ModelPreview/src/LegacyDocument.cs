@@ -1,15 +1,25 @@
 using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
 
 namespace CCS;
 
-internal sealed record LegacyPart(string Name, string Kind, string Mark, string Material, MeshGeometry3D? Mesh);
+internal sealed class LegacyPart(string name, string kind, string mark, string material, MeshGeometry3D? mesh)
+{
+    public string Name { get; set; } = name;
+    public string Kind { get; } = kind;
+    public string Mark { get; set; } = mark;
+    public string Material { get; set; } = material;
+    public MeshGeometry3D? Mesh { get; } = mesh;
+}
 internal sealed record LegacyModel(string Name, LegacyPart[] Parts);
 internal sealed record LegacyDocument(byte[] Original, int Active, LegacyModel[] Models)
 {
+    private static ReadOnlySpan<byte> Magic => "CCS-SHA256/1\n"u8;
     private const int Limit = 128_000_000;
 
     public static LegacyDocument Open(string path, CancellationToken token)
@@ -20,20 +30,7 @@ internal sealed record LegacyDocument(byte[] Original, int Active, LegacyModel[]
         stream.ReadExactly(bytes);
         token.ThrowIfCancellationRequested();
 
-        ReadOnlyMemory<byte> json = bytes;
-        var magic = "CCS-SHA256/1\n"u8;
-        if (bytes.AsSpan().StartsWith(magic))
-        {
-            int offset = magic.Length + 65;
-            if (bytes.Length <= offset || bytes[offset - 1] != 10)
-                throw new InvalidDataException("Malformed CCS integrity header.");
-            json = bytes.AsMemory(offset);
-            var expected = Convert.ToHexString(SHA256.HashData(json.Span));
-            var actual = System.Text.Encoding.ASCII.GetString(bytes, magic.Length, 64);
-            if (!expected.Equals(actual, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("CCS checksum mismatch.");
-        }
-        if (json.Span.StartsWith(new byte[] { 239, 187, 191 })) json = json[3..];
+        var json = Payload(bytes);
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
         int count = 0, triangles = 0;
@@ -63,12 +60,92 @@ internal sealed record LegacyDocument(byte[] Original, int Active, LegacyModel[]
         return new LegacyDocument(bytes, active, models.EnumerateArray().Select(ReadModel).ToArray());
     }
 
-    public async Task SaveCopyAsync(string path, CancellationToken token)
+    private static ReadOnlyMemory<byte> Payload(byte[] bytes)
+    {
+        ReadOnlyMemory<byte> json = bytes;
+        var magic = Magic;
+        if (bytes.AsSpan().StartsWith(magic))
+        {
+            int offset = magic.Length + 65;
+            if (bytes.Length <= offset || bytes[offset - 1] != 10)
+                throw new InvalidDataException("Malformed CCS integrity header.");
+            json = bytes.AsMemory(offset);
+            var expected = Convert.ToHexString(SHA256.HashData(json.Span));
+            var actual = System.Text.Encoding.ASCII.GetString(bytes, magic.Length, 64);
+            if (!expected.Equals(actual, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("CCS checksum mismatch.");
+        }
+        if (json.Span.StartsWith(new byte[] { 239, 187, 191 })) json = json[3..];
+        return json;
+    }
+
+    public Task SaveCopyAsync(string path, CancellationToken token) => WriteAtomicAsync(path, Original, token);
+
+    public async Task SaveEditedAsync(string path, CancellationToken token)
+    {
+        var output = await Task.Run(() =>
+        {
+            var root = JsonNode.Parse(Payload(Original).Span)!.AsObject();
+            var models = root["Models"] as JsonArray;
+            for (int i = 0; i < Models.Length; i++)
+            {
+                var model = models == null ? root : models[i]!.AsObject();
+                var parts = model["Parts"]!.AsArray();
+                for (int j = 0; j < parts.Count; j++)
+                {
+                    token.ThrowIfCancellationRequested();
+                    var target = parts[j]!.AsObject();
+                    var part = Models[i].Parts[j];
+                    target["Name"] = part.Name;
+                    target["Mark"] = part.Mark;
+                    target["Material"] = part.Material;
+                }
+            }
+            return Pack(root);
+        }, token);
+        await WriteAtomicAsync(path, output, token);
+    }
+
+    private static byte[] Pack(JsonObject root)
+    {
+        var json = JsonSerializer.SerializeToUtf8Bytes(root);
+        int headerSize = Magic.Length + 65;
+        if (json.Length > Limit - headerSize)
+            throw new InvalidDataException("CCS document exceeds the storage limit.");
+        var bytes = new byte[headerSize + json.Length];
+        Magic.CopyTo(bytes.AsSpan());
+        var digest = Convert.ToHexString(SHA256.HashData(json));
+        Encoding.ASCII.GetBytes(digest.AsSpan(), bytes.AsSpan(Magic.Length, 64));
+        bytes[headerSize - 1] = 10;
+        json.CopyTo(bytes, headerSize);
+        return bytes;
+    }
+
+    public static Task ExportPartListAsync(string path, LegacyModel model, CancellationToken token)
+    {
+        static string Field(string value)
+        {
+            var trimmed = value.AsSpan().TrimStart();
+            if (!trimmed.IsEmpty && ("=+-@".Contains(trimmed[0]) || value.StartsWith('\t') || value.StartsWith('\r')))
+                value = "'" + value;
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
+        }
+        var csv = new StringBuilder("Model,Mark,Name,Kind,Material,Quantity\r\n");
+        foreach (var part in model.Parts)
+        {
+            token.ThrowIfCancellationRequested();
+            csv.Append(string.Join(",", new[] { model.Name, part.Mark, part.Name, part.Kind, part.Material }.Select(Field)))
+                .Append(",1\r\n");
+        }
+        return WriteAtomicAsync(path, Encoding.UTF8.GetBytes(csv.ToString()), token);
+    }
+
+    private static async Task WriteAtomicAsync(string path, byte[] bytes, CancellationToken token)
     {
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            await File.WriteAllBytesAsync(temporary, Original, token);
+            await File.WriteAllBytesAsync(temporary, bytes, token);
             token.ThrowIfCancellationRequested();
             File.Move(temporary, path, overwrite: true);
         }

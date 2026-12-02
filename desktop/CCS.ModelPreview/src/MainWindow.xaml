@@ -7,6 +7,9 @@
       <ToolBar>
         <Button x:Name="OpenCcsButton" Click="OpenCcs">Open CCS</Button>
         <Button x:Name="SaveCopyButton" Click="SaveCopy" IsEnabled="False">Save CCS Copy</Button>
+        <Button x:Name="EditPartButton" Click="EditPart" IsEnabled="False">Edit Part</Button>
+        <Button x:Name="SaveEditedButton" Click="SaveEdited" IsEnabled="False">Save Edited As</Button>
+        <Button x:Name="BomButton" Click="ExportBom" IsEnabled="False">Export Part List</Button>
         <Separator/>
         <Button x:Name="OpenButton" Click="OpenStep">Open STEP</Button>
         <Button x:Name="ExportButton" Click="ExportStep" IsEnabled="False">Export STEP As</Button>
