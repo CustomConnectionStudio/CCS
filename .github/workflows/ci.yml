@@ -48,6 +48,14 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: "8.0.x" }
 
+      - name: Check Visual Studio solution project list
+        shell: pwsh
+        run: |
+          $projects = dotnet sln CCS.sln list
+          if ($LASTEXITCODE -ne 0 -or -not ($projects -match 'CCS.ModelPreview.*CCS.csproj')) {
+            throw 'CCS.sln is missing the Desktop model project.'
+          }
+
       - name: Check local Windows build scripts
         shell: pwsh
         run: |

@@ -1,0 +1,62 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CCS Model 3D", "desktop\CCS.ModelPreview\src\CCS.csproj", "{E45CF571-CA77-4C49-83D3-C6D35A2A34AD}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ccs.Desktop", "desktop\Ccs.Desktop\Ccs.Desktop.csproj", "{4B793BB9-29CB-5246-A7AE-84AFE17A0AE6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ccs.Engine", "desktop\Ccs.Engine\Ccs.Engine.csproj", "{4DDBFC79-AE8F-5A99-BBF8-63677570CD8F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ccs.Engine.Tests", "desktop\Ccs.Engine.Tests\Ccs.Engine.Tests.csproj", "{AD441F3E-8A09-5E29-836A-A7174F7E6FF3}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Web", "Web", "{4E54B193-6674-44C2-BE48-BF3969A8911A}"
+	ProjectSection(SolutionItems) = preProject
+		web\server\Cargo.toml = web\server\Cargo.toml
+		web\server\src\main.rs = web\server\src\main.rs
+		web\server\src\pdf_review.rs = web\server\src\pdf_review.rs
+		web\app.js = web\app.js
+		web\index.html = web\index.html
+		web\style.css = web\style.css
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Engine (Rust)", "Engine (Rust)", "{AD08B470-0F2C-4C02-B77E-3DDC7B0C9921}"
+	ProjectSection(SolutionItems) = preProject
+		engine\Cargo.toml = engine\Cargo.toml
+		engine\ccs-engine\Cargo.toml = engine\ccs-engine\Cargo.toml
+		engine\ccs-ffi\Cargo.toml = engine\ccs-ffi\Cargo.toml
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Build", "Build", "{BAFCDA9D-E1F2-442F-AEFF-377875A21F12}"
+	ProjectSection(SolutionItems) = preProject
+		Build_CCS.ps1 = Build_CCS.ps1
+		desktop\CCS.ModelPreview\Build_CCS.ps1 = desktop\CCS.ModelPreview\Build_CCS.ps1
+		tools\Build-PdfReview.ps1 = tools\Build-PdfReview.ps1
+		README.md = README.md
+		VERSION = VERSION
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{E45CF571-CA77-4C49-83D3-C6D35A2A34AD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E45CF571-CA77-4C49-83D3-C6D35A2A34AD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E45CF571-CA77-4C49-83D3-C6D35A2A34AD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E45CF571-CA77-4C49-83D3-C6D35A2A34AD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4B793BB9-29CB-5246-A7AE-84AFE17A0AE6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4B793BB9-29CB-5246-A7AE-84AFE17A0AE6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4B793BB9-29CB-5246-A7AE-84AFE17A0AE6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4B793BB9-29CB-5246-A7AE-84AFE17A0AE6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4DDBFC79-AE8F-5A99-BBF8-63677570CD8F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4DDBFC79-AE8F-5A99-BBF8-63677570CD8F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4DDBFC79-AE8F-5A99-BBF8-63677570CD8F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4DDBFC79-AE8F-5A99-BBF8-63677570CD8F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{AD441F3E-8A09-5E29-836A-A7174F7E6FF3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{AD441F3E-8A09-5E29-836A-A7174F7E6FF3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{AD441F3E-8A09-5E29-836A-A7174F7E6FF3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{AD441F3E-8A09-5E29-836A-A7174F7E6FF3}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

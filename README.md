@@ -55,3 +55,9 @@ Install Git, the .NET 8 SDK, rustup, and Visual Studio Build Tools with MSVC x64
 Use `-Component Web`, `Model3D`, `Engine` or `ProjectDesktop` to build one component. Rebuilding Web preserves any existing `_Build/Web/ccs-server.json`.
 
 Visual Studio and direct .NET builds use `_Build/.intermediate/dotnet`. Direct Cargo builds launched from the repository use `_Build/.intermediate/cargo`. The standalone model build script publishes to `_Build/Model3D` by default, and the PdfCraft script stores its Cargo output in `_Build/.intermediate/pdfcraft`.
+
+## Open CCS in Visual Studio
+
+Open `CCS.sln` from the repository root to see the Desktop 3D project, project-management Desktop, C# engine wrapper, and wrapper tests in **Solution Explorer**. The **Web** and **Engine (Rust)** folders expose their Cargo manifests and source entry points as solution items. Build Rust with Cargo or with `Build_CCS.ps1`.
+
+For WPF model debugging, select **CCS Model 3D** as the startup project. To build and package both external engines, use the root build script.
