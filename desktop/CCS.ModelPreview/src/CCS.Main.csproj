@@ -9,7 +9,7 @@
     <ApplicationIcon>../Assets/CCS.ico</ApplicationIcon>
     <Version>0.1.0</Version>
     <AssemblyName>CCS.Main</AssemblyName>
-    <BaseOutputPath>D:\WORK\Managements\Custom jobs Tracking\sysDT\SST_CCS\_Build</BaseOutputPath>
+
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="../Assets/CCS.ico" Link="Assets/CCS.ico" />

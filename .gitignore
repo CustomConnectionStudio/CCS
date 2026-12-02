@@ -10,6 +10,7 @@ desktop/**/obj/
 # build output
 dist/
 /_Build/
+/_Builddebug/
 /desktop/CCS.ModelPreview/_Build/
 /web/server/target/
 
