@@ -28,13 +28,14 @@ public partial class MainWindow : Window
     private MouseButton dragButton;
     private Vector3D pan;
     private double yaw = Math.PI / 4;
-    private double pitch = Math.PI / 6;
+    private double pitch = Math.Atan(1 / Math.Sqrt(2));
 
     public MainWindow()
     {
         InitializeComponent();
         Canvas.SizeChanged += (_, _) => UpdateCamera();
         Loaded += (_, _) => Fit();
+        ViewCube.ViewRequested += (_, direction) => SetView(direction);
     }
 
     private async void OpenStep(object sender, RoutedEventArgs e) => await OpenAsync();
@@ -418,17 +419,42 @@ public partial class MainWindow : Window
                 GridToggle.IsChecked = GridToggle.IsChecked != true;
                 UpdateCamera();
                 break;
+            case "BOTTOM": BottomView(sender, e); break;
+            case "BACK": BackView(sender, e); break;
+            case "LEFT": LeftView(sender, e); break;
             case "CANCEL": operation?.Cancel(); break;
-            default: SetStatus("Commands: OPENCCS, SAVECCSCOPY, OPENSTEP, EXPORTSTEP, FIT, ISO, TOP, FRONT, RIGHT, GRID, CANCEL."); break;
+            default: SetStatus("Commands: OPENCCS, SAVECCSCOPY, OPENSTEP, EXPORTSTEP, FIT, ISO, TOP, BOTTOM, FRONT, BACK, LEFT, RIGHT, GRID, CANCEL."); break;
         }
     }
 
     private void FitView(object sender, RoutedEventArgs e) => Fit();
 
-    private void IsoView(object sender, RoutedEventArgs e) => SetView("ISO", Math.PI / 4, Math.PI / 6);
+    private void IsoView(object sender, RoutedEventArgs e) => SetView("ISO", Math.PI / 4, Math.Atan(1 / Math.Sqrt(2)));
     private void TopView(object sender, RoutedEventArgs e) => SetView("TOP", -Math.PI / 2, Math.PI / 2);
     private void FrontView(object sender, RoutedEventArgs e) => SetView("FRONT", -Math.PI / 2, 0);
     private void RightView(object sender, RoutedEventArgs e) => SetView("RIGHT", 0, 0);
+    private void BottomView(object sender, RoutedEventArgs e) => SetView("BOTTOM", -Math.PI / 2, -Math.PI / 2);
+    private void BackView(object sender, RoutedEventArgs e) => SetView("BACK", Math.PI / 2, 0);
+    private void LeftView(object sender, RoutedEventArgs e) => SetView("LEFT", Math.PI, 0);
+
+    private void CornerView(object sender, RoutedEventArgs e)
+    {
+        var values = ((string)((MenuItem)sender).Tag).Split(',');
+        SetView(new Vector3D(int.Parse(values[0], CultureInfo.InvariantCulture),
+            int.Parse(values[1], CultureInfo.InvariantCulture), int.Parse(values[2], CultureInfo.InvariantCulture)));
+    }
+
+    private void SetView(Vector3D direction)
+    {
+        var labels = new List<string>();
+        if (direction.Z != 0) labels.Add(direction.Z > 0 ? "TOP" : "BOTTOM");
+        if (direction.Y != 0) labels.Add(direction.Y > 0 ? "BACK" : "FRONT");
+        if (direction.X != 0) labels.Add(direction.X > 0 ? "RIGHT" : "LEFT");
+        var horizontal = Math.Sqrt(direction.X * direction.X + direction.Y * direction.Y);
+        var azimuth = horizontal == 0 ? -Math.PI / 2 : Math.Atan2(direction.Y, direction.X);
+        SetView(string.Join(" ", labels), azimuth, Math.Atan2(direction.Z, horizontal));
+    }
+
     private void ToggleGrid(object sender, RoutedEventArgs e) => UpdateCamera();
 
     private void SetView(string name, double azimuth, double elevation)
@@ -460,6 +486,7 @@ public partial class MainWindow : Window
         Camera.LookDirection = -outward;
         Camera.UpDirection = up;
         CanvasGrid.SetView(center, right, up, Camera.Width, GridToggle.IsChecked == true);
+        ViewCube.SetOrientation(outward, right, up);
     }
 
     private void Zoom(object sender, MouseWheelEventArgs e)
