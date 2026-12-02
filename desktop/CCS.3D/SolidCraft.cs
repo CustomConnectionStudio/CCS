@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Text;
 
-namespace CCS.Cad;
+namespace CCS.ThreeD;
 
 public static class SolidCraft
 {

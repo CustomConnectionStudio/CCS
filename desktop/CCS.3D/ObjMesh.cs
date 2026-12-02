@@ -2,7 +2,7 @@ using System.Globalization;
 using System.IO;
 using CCS.Geometry;
 
-namespace CCS.Cad;
+namespace CCS.ThreeD;
 
 public sealed record ObjMesh(MeshData Mesh, int ObjectCount)
 {

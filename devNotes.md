@@ -452,7 +452,7 @@ P-1 real folder tree ─▶ M-1, R-1, N-1
 ## 8. Changelog
 
 ### Unreleased
-- [Model] Split the C#/WPF model app into CCS.Main, CCS.Model, CCS.Cad, CCS.Geometry and CCS.Viewport. The non-UI libraries target .NET without WPF.
+- [Model] Split the C#/WPF model app into CCS.Main, CCS.Model, CCS.3D, CCS.Geometry and CCS.Viewport. The non-UI libraries target .NET without WPF.
 - [Model] Renamed the WPF model project and executable to `CCS.Main`. Recreated the legacy dark model canvas with an adaptive grid, orientation triad, standard views and navigation.
 - [Build] Added the root `CCS.sln` for Visual Studio with the Desktop model project, lifecycle desktop projects, and Web and Rust Engine solution items.
 - [Build] Unified default Cargo, Visual Studio, standalone engine scripts and CI packaging output under the repository-root `_Build`.

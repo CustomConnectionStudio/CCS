@@ -68,6 +68,6 @@ For WPF model debugging, select **CCS.Main** as the startup project. To build an
 |---|---|
 | `CCS.Main` | WPF startup and user workflows. |
 | `CCS.Model` | CCS documents, part metadata, persistence and CSV part lists. |
-| `CCS.Cad` | SolidCraft process integration and STEP/OBJ preview exchange. |
+| `CCS.3D` | SolidCraft process integration and STEP/OBJ preview exchange. |
 | `CCS.Geometry` | Shared point and mesh data without a WPF dependency. |
 | `CCS.Viewport` | WPF CAD canvas, grid and mesh rendering adapter. |

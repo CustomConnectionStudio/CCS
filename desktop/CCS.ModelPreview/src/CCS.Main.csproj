@@ -15,7 +15,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../CCS.Model/CCS.Model.csproj" />
-    <ProjectReference Include="../../CCS.Cad/CCS.Cad.csproj" />
+    <ProjectReference Include="../../CCS.3D/CCS.3D.csproj" />
     <ProjectReference Include="../../CCS.Viewport/CCS.Viewport.csproj" />
   </ItemGroup>
 </Project>
