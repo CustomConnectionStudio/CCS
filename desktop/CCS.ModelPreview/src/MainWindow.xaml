@@ -2,24 +2,55 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework" xmlns:cadview="clr-namespace:CCS.Viewport;assembly=CCS.Viewport"
         Title="CCS.Main — Custom Connection Studio"
         Icon="/Assets/CCS.ico" Width="1450" Height="880" MinWidth="800" MinHeight="500"
-        WindowState="Maximized" Background="#F7F9FC" Closing="OnClosing" PreviewKeyDown="CancelSelection">
+        WindowState="Maximized" Background="#F7F9FC" UseLayoutRounding="True" SnapsToDevicePixels="True" Closing="OnClosing" PreviewKeyDown="CancelSelection">
   <shell:WindowChrome.WindowChrome>
-    <shell:WindowChrome CaptionHeight="36" ResizeBorderThickness="6" GlassFrameThickness="0"
+    <shell:WindowChrome CaptionHeight="42" ResizeBorderThickness="6" GlassFrameThickness="0"
                         CornerRadius="0" UseAeroCaptionButtons="False"/>
   </shell:WindowChrome.WindowChrome>
   <Window.Resources>
     <DataTemplate x:Key="ControlIconTemplate">
-      <Path Data="{Binding}" Stretch="Uniform" Width="17" Height="17"
+      <Path Data="{Binding}" Stretch="Uniform" Width="18" Height="18"
             Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
             StrokeThickness="1.45" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
     </DataTemplate>
     <Style x:Key="IconButton" TargetType="Button">
       <Setter Property="ContentTemplate" Value="{StaticResource ControlIconTemplate}"/>
-      <Setter Property="MinWidth" Value="31"/>
-      <Setter Property="MinHeight" Value="28"/>
-      <Setter Property="Padding" Value="4"/>
+      <Setter Property="MinWidth" Value="34"/>
+      <Setter Property="MinHeight" Value="32"/>
+      <Setter Property="Padding" Value="5"/>
+      <Setter Property="Margin" Value="1"/>
+      <Setter Property="Foreground" Value="#23384B"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="AutomationProperties.Name"
               Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Chrome" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="4" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="#E1EDF9"/>
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="#BACFE3"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="#CDDEF0"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="#4785B8"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Chrome" Property="Opacity" Value="0.42"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
     <Style x:Key="ViewRollButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
       <Setter Property="MinWidth" Value="22"/>
@@ -53,13 +84,13 @@
     <Geometry x:Key="RollRightIcon">M 20,9 H 15 M 20,9 V 4 M 20,9 C 17,4 10,3 6,7 C 2,11 5,18 11,19</Geometry>
   </Window.Resources>
   <DockPanel>
-    <Grid DockPanel.Dock="Top" Height="36" Background="#EEF3F8">
-      <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"
-                 HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"
+    <Grid DockPanel.Dock="Top" Height="42" Background="#EEF3F8">
+      <TextBlock Text="CCS.Main"
+                 HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="13"
                  IsHitTestVisible="False"/>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center"
                   Margin="8,0,0,0" shell:WindowChrome.IsHitTestVisibleInChrome="True">
-        <Image Width="22" Height="22" Margin="0,0,6,0"
+        <Image Width="24" Height="24" Margin="0,0,6,0"
                Source="{Binding Icon, RelativeSource={RelativeSource AncestorType=Window}}"/>
         <Button x:Name="SaveButton" Click="SaveDocument" Style="{StaticResource HeaderButton}" IsEnabled="False"
                 ToolTip="Save" Content="{StaticResource SaveEditedIcon}"/>
@@ -71,20 +102,20 @@
                 ToolTip="Redo" Content="{StaticResource RollRightIcon}"/>
         <Menu VerticalAlignment="Center" Margin="6,0,0,0" Background="Transparent">
           <MenuItem Header="_File">
-            <MenuItem x:Name="OpenCcsButton" Header="Open CCS…" Click="OpenCcs"/>
-            <MenuItem x:Name="OpenButton" Header="Open STEP…" Click="OpenStep"/>
+            <MenuItem Header="Open CCS…" Click="OpenCcs" IsEnabled="{Binding IsEnabled, ElementName=OpenCcsButton}"/>
+            <MenuItem Header="Open STEP…" Click="OpenStep" IsEnabled="{Binding IsEnabled, ElementName=OpenButton}"/>
             <Separator/>
             <MenuItem Header="Save" Click="SaveDocument" IsEnabled="{Binding IsEnabled, ElementName=SaveButton}"/>
             <MenuItem Header="Save As…" Click="SaveEdited" IsEnabled="{Binding IsEnabled, ElementName=SaveEditedButton}"/>
-            <MenuItem x:Name="SaveCopyButton" Header="Save original CCS copy…" Click="SaveCopy" IsEnabled="False"/>
-            <MenuItem x:Name="ExportButton" Header="Export STEP As…" Click="ExportStep" IsEnabled="False"/>
+            <MenuItem Header="Save original CCS copy…" Click="SaveCopy" IsEnabled="{Binding IsEnabled, ElementName=SaveCopyButton}"/>
+            <MenuItem Header="Export STEP As…" Click="ExportStep" IsEnabled="{Binding IsEnabled, ElementName=ExportButton}"/>
             <Separator/>
             <MenuItem Header="Exit" Click="CloseWindow"/>
           </MenuItem>
           <MenuItem Header="_Edit">
             <MenuItem Header="Undo" Click="UndoEdit" IsEnabled="{Binding IsEnabled, ElementName=UndoButton}"/>
             <MenuItem Header="Redo" Click="RedoEdit" IsEnabled="{Binding IsEnabled, ElementName=RedoButton}"/>
-            <MenuItem x:Name="EditPartButton" Header="Edit Part…" Click="EditPart" IsEnabled="False"/>
+            <MenuItem Header="Edit Part…" Click="EditPart" IsEnabled="{Binding IsEnabled, ElementName=EditPartButton}"/>
           </MenuItem>
           <MenuItem Header="_View">
             <MenuItem x:Name="RightPaneMenu" Header="Right Pane" IsCheckable="True" IsChecked="True" Click="ToggleRightPane"/>
@@ -94,8 +125,8 @@
           </MenuItem>
           <MenuItem Header="_Tool">
             <MenuItem Header="Projects" Click="OpenProjectWeb"/>
-            <MenuItem x:Name="BomButton" Header="Export Part List…" Click="ExportBom" IsEnabled="False"/>
-            <MenuItem x:Name="CancelButton" Header="Cancel Operation" Click="CancelOperation" IsEnabled="False"/>
+            <MenuItem Header="Export Part List…" Click="ExportBom" IsEnabled="{Binding IsEnabled, ElementName=BomButton}"/>
+            <MenuItem Header="Cancel Operation" Click="CancelOperation" IsEnabled="{Binding IsEnabled, ElementName=CancelButton}"/>
           </MenuItem>
         </Menu>
       </StackPanel>
@@ -108,6 +139,25 @@
         <Button Click="CloseWindow" Style="{StaticResource HeaderButton}" ToolTip="Close" Content="{StaticResource CloseIcon}"/>
       </StackPanel>
     </Grid>
+    <ToolBarTray DockPanel.Dock="Top" Background="#F7F9FC" IsLocked="True">
+      <ToolBar Background="#F7F9FC" Padding="3,2" AutomationProperties.Name="Model tools">
+        <Button Click="OpenProjectWeb" Style="{StaticResource IconButton}" ToolTip="Projects" Content="{StaticResource ProjectsIcon}"/>
+        <Separator/>
+        <Button x:Name="OpenCcsButton" Click="OpenCcs" Style="{StaticResource IconButton}" ToolTip="Open CCS" Content="{StaticResource OpenCcsIcon}"/>
+        <Button x:Name="SaveCopyButton" Click="SaveCopy" IsEnabled="False" Style="{StaticResource IconButton}" ToolTip="Save CCS Copy" Content="{StaticResource SaveCopyIcon}"/>
+        <Button x:Name="EditPartButton" Click="EditPart" IsEnabled="False" Style="{StaticResource IconButton}" ToolTip="Edit Part" Content="{StaticResource EditPartIcon}"/>
+        <Button Click="SaveEdited" IsEnabled="{Binding IsEnabled, ElementName=SaveEditedButton}" Style="{StaticResource IconButton}" ToolTip="Save As" Content="{StaticResource SaveEditedIcon}"/>
+        <Button x:Name="BomButton" Click="ExportBom" IsEnabled="False" Style="{StaticResource IconButton}" ToolTip="Export Part List" Content="{StaticResource PartListIcon}"/>
+        <Separator/>
+        <Button x:Name="OpenButton" Click="OpenStep" Style="{StaticResource IconButton}" ToolTip="Open STEP" Content="{StaticResource OpenStepIcon}"/>
+        <Button x:Name="ExportButton" Click="ExportStep" IsEnabled="False" Style="{StaticResource IconButton}" ToolTip="Export STEP As" Content="{StaticResource ExportStepIcon}"/>
+        <Separator/>
+        <Button Click="FitView" Style="{StaticResource IconButton}" ToolTip="Fit" Content="{StaticResource FitIcon}"/>
+        <Button Click="IsoView" Style="{StaticResource IconButton}" ToolTip="ISO" Content="{StaticResource IsoIcon}"/>
+        <Separator/>
+        <Button x:Name="CancelButton" Click="CancelOperation" IsEnabled="False" Style="{StaticResource IconButton}" ToolTip="Cancel" Content="{StaticResource CancelIcon}"/>
+      </ToolBar>
+    </ToolBarTray>
     <Grid DockPanel.Dock="Bottom" Background="#F2F5F9">
       <Grid.RowDefinitions><RowDefinition Height="24"/><RowDefinition Height="32"/></Grid.RowDefinitions>
       <TextBlock x:Name="Status" VerticalAlignment="Center" Margin="12,0" Text="Open a CCS or STEP model." TextTrimming="CharacterEllipsis"/>
