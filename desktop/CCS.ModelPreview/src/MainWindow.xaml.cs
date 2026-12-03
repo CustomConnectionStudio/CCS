@@ -27,6 +27,10 @@ public partial class MainWindow : Window
     private LegacyModel? selectedModel;
     private LegacyPart? selectedPart;
     private bool dirty;
+    private readonly List<PartEdit> edits = [];
+    private int editPosition;
+    private int savedPosition;
+    private GridLength paneWidth = new(290);
     private string? sourceName;
     private Rect3D bounds = Rect3D.Empty;
     private Point? dragStart;
@@ -132,7 +136,7 @@ public partial class MainWindow : Window
             DeleteTemp(modelFolder);
             modelFolder = null;
             legacyDocument = document;
-            dirty = false;
+            ResetEditHistory();
             legacyPath = dialog.FileName;
             Browser.Items.Clear();
             legacyNodes.Clear();
@@ -182,7 +186,11 @@ public partial class MainWindow : Window
 
     private void UpdateActions()
     {
-        SaveEditedButton.IsEnabled = operation == null && dirty;
+        var ready = operation == null && legacyDocument != null;
+        SaveButton.IsEnabled = ready && dirty;
+        SaveEditedButton.IsEnabled = ready;
+        UndoButton.IsEnabled = ready && editPosition > 0;
+        RedoButton.IsEnabled = ready && editPosition < edits.Count;
         EditPartButton.IsEnabled = operation == null && selectedPart != null;
         BomButton.IsEnabled = operation == null && selectedModel?.Parts.Length > 0;
     }
@@ -227,37 +235,103 @@ public partial class MainWindow : Window
             editor.DialogResult = true;
         };
         if (editor.ShowDialog() != true) return;
-        part.Name = name.Text.Trim();
-        part.Mark = mark.Text.Trim();
-        part.Material = material.Text.Trim();
-        dirty = true;
+        var before = new PartValues(part.Name, part.Mark, part.Material);
+        var after = new PartValues(name.Text.Trim(), mark.Text.Trim(), material.Text.Trim());
+        if (before == after) return;
+        if (editPosition < edits.Count)
+        {
+            if (savedPosition > editPosition) savedPosition = -1;
+            edits.RemoveRange(editPosition, edits.Count - editPosition);
+        }
+        edits.Add(new PartEdit(part, before, after));
+        editPosition++;
+        ApplyPartValues(part, after);
+        SetStatus("Part metadata updated.");
+    }
+
+    private void UndoEdit(object sender, RoutedEventArgs e)
+    {
+        if (operation != null || editPosition == 0) return;
+        var edit = edits[--editPosition];
+        ApplyPartValues(edit.Part, edit.Before);
+        SetStatus("Part edit undone.");
+    }
+
+    private void RedoEdit(object sender, RoutedEventArgs e)
+    {
+        if (operation != null || editPosition >= edits.Count) return;
+        var edit = edits[editPosition++];
+        ApplyPartValues(edit.Part, edit.After);
+        SetStatus("Part edit redone.");
+    }
+
+    private void ApplyPartValues(LegacyPart part, PartValues values)
+    {
+        part.Name = values.Name;
+        part.Mark = values.Mark;
+        part.Material = values.Material;
+        dirty = editPosition != savedPosition;
         if (legacyNodes.TryGetValue(part, out var node)) node.Header = PartHeader(part);
-        ShowLegacyModel(selectedModel, part);
-        SetStatus("Part metadata updated. Save Edited As to write a CCS file.");
+        UpdateSelection(selectedPart?.Mesh == null ? selectedPart : null);
+    }
+
+    private void ResetEditHistory()
+    {
+        edits.Clear();
+        editPosition = savedPosition = 0;
+        dirty = false;
+    }
+
+    private sealed record PartValues(string Name, string Mark, string Material);
+    private sealed record PartEdit(LegacyPart Part, PartValues Before, PartValues After);
+
+    private async void SaveDocument(object sender, RoutedEventArgs e)
+    {
+        if (operation == null && legacyDocument != null && legacyPath != null && dirty)
+            await SaveToPathAsync(legacyDocument, legacyPath);
     }
 
     private async void SaveEdited(object sender, RoutedEventArgs e)
     {
-        if (operation != null || legacyDocument == null || legacyPath == null || !dirty) return;
-        var document = legacyDocument;
+        if (operation != null || legacyDocument == null || legacyPath == null) return;
         var dialog = new SaveFileDialog
         {
             Filter = "CCS documents|*.ccs", DefaultExt = "ccs",
             FileName = Path.GetFileNameWithoutExtension(legacyPath) + "_edited.ccs"
         };
-        if (dialog.ShowDialog(this) != true) return;
-        if (Path.GetFullPath(dialog.FileName).Equals(Path.GetFullPath(legacyPath), StringComparison.OrdinalIgnoreCase))
-        {
-            SetStatus("Choose a different path for the edited CCS document.");
-            return;
-        }
-        await RunAsync("Saving edited CCS document…", async token =>
-        {
-            await document.SaveEditedAsync(dialog.FileName, token);
-            dirty = false;
-            SetStatus($"Saved {Path.GetFileName(dialog.FileName)}.");
-        });
+        if (dialog.ShowDialog(this) == true) await SaveToPathAsync(legacyDocument, dialog.FileName);
     }
+
+    private Task SaveToPathAsync(LegacyDocument document, string path) =>
+        RunAsync("Saving CCS document…", async token =>
+        {
+            await document.SaveEditedAsync(path, token);
+            legacyPath = path;
+            savedPosition = editPosition;
+            dirty = false;
+            if (Browser.Items.Count > 0 && Browser.Items[0] is TreeViewItem root)
+                root.Header = Path.GetFileName(path);
+            SetStatus($"Saved {Path.GetFileName(path)}.");
+        });
+
+    private void ToggleRightPane(object sender, RoutedEventArgs e)
+    {
+        bool show = RightPane.Visibility != Visibility.Visible;
+        if (!show) paneWidth = RightPaneColumn.Width;
+        RightPaneMenu.IsChecked = show;
+        RightPaneButton.ToolTip = show ? "Hide right pane" : "Show right pane";
+        RightPane.Visibility = PaneDivider.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        RightPaneColumn.MinWidth = show ? 200 : 0;
+        RightPaneColumn.Width = show ? paneWidth : new GridLength(0);
+        PaneDividerColumn.Width = new GridLength(show ? 5 : 0);
+    }
+
+    private void MinimizeWindow(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void ToggleMaximizeWindow(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void CloseWindow(object sender, RoutedEventArgs e) => Close();
 
     private async void ExportBom(object sender, RoutedEventArgs e)
     {
@@ -328,7 +402,7 @@ public partial class MainWindow : Window
                 legacyPath = null;
                 selectedModel = null;
                 selectedPart = null;
-                dirty = false;
+                ResetEditHistory();
                 folder = null;
                 sourceName = Path.GetFileName(dialog.FileName);
                 Browser.Items.Clear();
