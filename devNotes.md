@@ -452,7 +452,7 @@ P-1 real folder tree ─▶ M-1, R-1, N-1
 ## 8. Changelog
 
 ### Unreleased
-- [Model] Added an integrated title bar with quick save and edit history controls, menus, and a toggle for the right pane. Retained the model toolbar and unified WPF icon button sizing and interaction states.
+- [Model] Refreshed the WPF desktop shell with native Windows window controls, a centered app command header, an icon toolbar, and a hideable inspector with a Ctrl+1 shortcut.
 - [Model] Converted the model window buttons to icons with tooltips and combined the orientation cube, compass ring and quarter-turn controls into one compact viewport control.
 - [Model] Added freeform lasso selection with Window, Crossing and Fence modes, retained two-click rectangles, and added a compass ring and quarter-turn controls to the orientation cube.
 - [Build] Repaired the root solution after an unresolved merge, restored the repo-relative desktop output, and removed accidentally tracked debug binaries.

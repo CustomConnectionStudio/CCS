@@ -45,6 +45,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        PreviewKeyDown += (_, e) =>
+        {
+            if (Keyboard.Modifiers != ModifierKeys.Control || e.Key is not (Key.D1 or Key.NumPad1)) return;
+            if (!e.IsRepeat) ToggleRightPane(this, e);
+            e.Handled = true;
+        };
         Canvas.SizeChanged += (_, _) => UpdateCamera();
         Loaded += (_, _) => Fit();
         ViewCube.ViewRequested += (_, direction) => SetView(direction);
@@ -319,17 +325,12 @@ public partial class MainWindow : Window
         bool show = RightPane.Visibility != Visibility.Visible;
         if (!show) paneWidth = RightPaneColumn.Width;
         RightPaneMenu.IsChecked = show;
-        RightPaneButton.ToolTip = show ? "Hide right pane" : "Show right pane";
+        RightPaneButton.ToolTip = show ? "Hide right pane (Ctrl+1)" : "Show right pane (Ctrl+1)";
         RightPane.Visibility = PaneDivider.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         RightPaneColumn.MinWidth = show ? 200 : 0;
         RightPaneColumn.Width = show ? paneWidth : new GridLength(0);
         PaneDividerColumn.Width = new GridLength(show ? 5 : 0);
     }
-
-    private void MinimizeWindow(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
-
-    private void ToggleMaximizeWindow(object sender, RoutedEventArgs e) =>
-        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
     private void CloseWindow(object sender, RoutedEventArgs e) => Close();
 

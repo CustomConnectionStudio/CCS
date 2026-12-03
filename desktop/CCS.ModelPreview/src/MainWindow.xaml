@@ -1,12 +1,9 @@
 <Window x:Class="CCS.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework" xmlns:cadview="clr-namespace:CCS.Viewport;assembly=CCS.Viewport"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:cadview="clr-namespace:CCS.Viewport;assembly=CCS.Viewport"
         Title="CCS.Main — Custom Connection Studio"
         Icon="/Assets/CCS.ico" Width="1450" Height="880" MinWidth="800" MinHeight="500"
-        WindowState="Maximized" Background="#F7F9FC" UseLayoutRounding="True" SnapsToDevicePixels="True" Closing="OnClosing" PreviewKeyDown="CancelSelection">
-  <shell:WindowChrome.WindowChrome>
-    <shell:WindowChrome CaptionHeight="42" ResizeBorderThickness="6" GlassFrameThickness="0"
-                        CornerRadius="0" UseAeroCaptionButtons="False"/>
-  </shell:WindowChrome.WindowChrome>
+        WindowState="Maximized" WindowStyle="SingleBorderWindow" ResizeMode="CanResize"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" Foreground="#17283C" Background="#F1F5F9" UseLayoutRounding="True" SnapsToDevicePixels="True" Closing="OnClosing" PreviewKeyDown="CancelSelection">
   <Window.Resources>
     <DataTemplate x:Key="ControlIconTemplate">
       <Path Data="{Binding}" Stretch="Uniform" Width="18" Height="18"
@@ -65,9 +62,6 @@
       <Setter Property="BorderBrush" Value="Transparent"/>
     </Style>
     <Geometry x:Key="PaneIcon">M 3,4 H 21 V 19 H 3 Z M 15,4 V 19 M 17,8 H 19 M 17,11 H 19 M 17,14 H 19</Geometry>
-    <Geometry x:Key="MinimizeIcon">M 5,12 H 19</Geometry>
-    <Geometry x:Key="MaximizeIcon">M 5,5 H 19 V 19 H 5 Z</Geometry>
-    <Geometry x:Key="CloseIcon">M 5,5 L 19,19 M 19,5 L 5,19</Geometry>
     <Geometry x:Key="ProjectsIcon">M 2,17 L 2,6 9,6 11,8 20,8 20,17 Z M 6,12 H 16 M 6,15 H 13</Geometry>
     <Geometry x:Key="OpenCcsIcon">M 2,17 L 2,6 8,6 10,8 20,8 18,17 Z M 2,17 L 6,10 20,10</Geometry>
     <Geometry x:Key="SaveCopyIcon">M 4,7 H 15 V 19 H 4 Z M 7,4 H 18 V 16 M 7,11 H 12 M 7,15 H 12</Geometry>
@@ -84,12 +78,13 @@
     <Geometry x:Key="RollRightIcon">M 20,9 H 15 M 20,9 V 4 M 20,9 C 17,4 10,3 6,7 C 2,11 5,18 11,19</Geometry>
   </Window.Resources>
   <DockPanel>
-    <Grid DockPanel.Dock="Top" Height="42" Background="#EEF3F8">
+    <Border DockPanel.Dock="Top" Background="White" BorderBrush="#D7E0EA" BorderThickness="0,0,0,1">
+    <Grid Height="46">
       <TextBlock Text="CCS.Main"
-                 HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="13"
+                 HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="14"
                  IsHitTestVisible="False"/>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center"
-                  Margin="8,0,0,0" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                  Margin="8,0,0,0">
         <Image Width="24" Height="24" Margin="0,0,6,0"
                Source="{Binding Icon, RelativeSource={RelativeSource AncestorType=Window}}"/>
         <Button x:Name="SaveButton" Click="SaveDocument" Style="{StaticResource HeaderButton}" IsEnabled="False"
@@ -118,7 +113,7 @@
             <MenuItem Header="Edit Part…" Click="EditPart" IsEnabled="{Binding IsEnabled, ElementName=EditPartButton}"/>
           </MenuItem>
           <MenuItem Header="_View">
-            <MenuItem x:Name="RightPaneMenu" Header="Right Pane" IsCheckable="True" IsChecked="True" Click="ToggleRightPane"/>
+            <MenuItem x:Name="RightPaneMenu" Header="Right Pane" InputGestureText="Ctrl+1" IsCheckable="True" IsChecked="True" Click="ToggleRightPane"/>
             <Separator/>
             <MenuItem Header="Fit" Click="FitView"/>
             <MenuItem Header="Isometric" Click="IsoView"/>
@@ -131,16 +126,14 @@
         </Menu>
       </StackPanel>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
-                  Margin="0,0,6,0" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                  Margin="0,0,6,0">
         <Button x:Name="RightPaneButton" Click="ToggleRightPane" Style="{StaticResource HeaderButton}"
-                ToolTip="Hide right pane" Content="{StaticResource PaneIcon}"/>
-        <Button Click="MinimizeWindow" Style="{StaticResource HeaderButton}" ToolTip="Minimize" Content="{StaticResource MinimizeIcon}"/>
-        <Button Click="ToggleMaximizeWindow" Style="{StaticResource HeaderButton}" ToolTip="Maximize or restore" Content="{StaticResource MaximizeIcon}"/>
-        <Button Click="CloseWindow" Style="{StaticResource HeaderButton}" ToolTip="Close" Content="{StaticResource CloseIcon}"/>
+                ToolTip="Hide right pane (Ctrl+1)" Content="{StaticResource PaneIcon}"/>
       </StackPanel>
     </Grid>
-    <ToolBarTray DockPanel.Dock="Top" Background="#F7F9FC" IsLocked="True">
-      <ToolBar Background="#F7F9FC" Padding="3,2" AutomationProperties.Name="Model tools">
+    </Border>
+    <ToolBarTray DockPanel.Dock="Top" Background="White" IsLocked="True">
+      <ToolBar Background="White" Padding="6,3" AutomationProperties.Name="Model tools">
         <Button Click="OpenProjectWeb" Style="{StaticResource IconButton}" ToolTip="Projects" Content="{StaticResource ProjectsIcon}"/>
         <Separator/>
         <Button x:Name="OpenCcsButton" Click="OpenCcs" Style="{StaticResource IconButton}" ToolTip="Open CCS" Content="{StaticResource OpenCcsIcon}"/>
@@ -158,17 +151,20 @@
         <Button x:Name="CancelButton" Click="CancelOperation" IsEnabled="False" Style="{StaticResource IconButton}" ToolTip="Cancel" Content="{StaticResource CancelIcon}"/>
       </ToolBar>
     </ToolBarTray>
-    <Grid DockPanel.Dock="Bottom" Background="#F2F5F9">
+    <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="#D7E0EA" BorderThickness="0,1,0,0">
+    <Grid>
       <Grid.RowDefinitions><RowDefinition Height="24"/><RowDefinition Height="32"/></Grid.RowDefinitions>
-      <TextBlock x:Name="Status" VerticalAlignment="Center" Margin="12,0" Text="Open a CCS or STEP model." TextTrimming="CharacterEllipsis"/>
+      <TextBlock x:Name="Status" Foreground="#486075" FontSize="12" VerticalAlignment="Center" Margin="12,0" Text="Open a CCS or STEP model." TextTrimming="CharacterEllipsis"/>
       <DockPanel Grid.Row="1" Margin="12,3">
-        <TextBlock Text="Command" Margin="0,0,10,0" VerticalAlignment="Center"/>
-        <TextBox x:Name="Command" AutomationProperties.Name="Command" KeyDown="RunCommand"/>
+        <TextBlock Text="Command" Foreground="#334D63" FontWeight="Medium" Margin="0,0,10,0" VerticalAlignment="Center"/>
+        <TextBox x:Name="Command" AutomationProperties.Name="Command" KeyDown="RunCommand"
+                 Background="#F6F9FC" BorderBrush="#CDD9E5" VerticalContentAlignment="Center" Padding="6,0"/>
       </DockPanel>
     </Grid>
+    </Border>
     <Grid>
       <Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="380"/><ColumnDefinition x:Name="PaneDividerColumn" Width="5"/><ColumnDefinition x:Name="RightPaneColumn" Width="290" MinWidth="200"/></Grid.ColumnDefinitions>
-      <Border Margin="4" BorderBrush="#35424F" BorderThickness="1" Background="#212830">
+      <Border Margin="8,8,4,8" CornerRadius="6" BorderBrush="#35424F" BorderThickness="1" Background="#212830">
         <Grid ClipToBounds="True" x:Name="DrawingArea">
           <cadview:CadCanvasGrid x:Name="CanvasGrid" IsHitTestVisible="False" ClipToBounds="True"/>
         <Viewport3D x:Name="Canvas" ClipToBounds="True">
@@ -264,19 +260,22 @@
           </Grid>
         </Grid>
       </Border>
-      <GridSplitter x:Name="PaneDivider" Grid.Column="1" Width="5" HorizontalAlignment="Stretch"/>
-      <Grid x:Name="RightPane" Grid.Column="2" Margin="6">
+      <GridSplitter x:Name="PaneDivider" Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Background="#E2EAF2"/>
+      <Border x:Name="RightPane" Grid.Column="2" Margin="4,8,8,8" Background="White"
+              CornerRadius="6" BorderBrush="#D7E0EA" BorderThickness="1" Padding="10">
+      <Grid>
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <TextBlock Text="Model Browser" FontWeight="SemiBold" Margin="4,4,0,6"/>
-        <TreeView x:Name="Browser" Grid.Row="1" AutomationProperties.Name="Model Browser"/>
+        <TreeView x:Name="Browser" Grid.Row="1" AutomationProperties.Name="Model Browser" BorderBrush="#D7E0EA" Padding="4"/>
         <TextBlock Text="Properties" Grid.Row="2" FontWeight="SemiBold" Margin="4,10,0,6"/>
-        <ListView x:Name="Properties" Grid.Row="3" AutomationProperties.Name="Model Properties">
+        <ListView x:Name="Properties" Grid.Row="3" AutomationProperties.Name="Model Properties" BorderBrush="#D7E0EA">
           <ListView.View><GridView>
             <GridViewColumn Header="Property" Width="115" DisplayMemberBinding="{Binding Name}"/>
             <GridViewColumn Header="Value" Width="145" DisplayMemberBinding="{Binding Value}"/>
           </GridView></ListView.View>
         </ListView>
       </Grid>
+      </Border>
     </Grid>
   </DockPanel>
 </Window>
